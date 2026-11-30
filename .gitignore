@@ -22,3 +22,6 @@ yarn-error.log*
 .vscode
 *.swp
 *.swo
+
+# TypeScript 增量编译缓存（tsc --noEmit 生成）
+*.tsbuildinfo
