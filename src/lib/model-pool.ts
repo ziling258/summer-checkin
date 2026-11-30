@@ -11,11 +11,15 @@ import { assertInteractiveUsageAllowed, recordUsage } from "@/lib/usage";
 // model 必须传「完整原始模型字符串」，禁止简写（简写会调用 latest 版本，扣另一套额度）。
 //
 // 分档：
-// - LOW  ：聊天室 / 标题生成 / 记忆提取 / 计划拆分 —— agnes-2.5-flash 免费优先，额度用完降级阿里云 flash。
-// - HIGH ：agent / 文档 studio / 后台规划 —— agnes-2.5-flash 免费优先，不可用/额度耗尽降级阿里云。
+// - LOW  ：聊天室 / 标题生成 / 记忆提取 / 计划拆分 —— deepseek-chat 优先，降级 agnes flash、阿里云 flash。
+// - HIGH ：agent / 文档 studio / 后台规划 —— deepseek-chat 优先（reasoner 次位），降级 agnes、阿里云。
+//
+// 候选链的过滤规则是「provider 的 key 真的可用」，不是「key 非空」——
+// 从 .env.example 复制来的 sk-your-api-key 这类占位符会被跳过，避免拿它去真调一轮。
+// 每个 provider 的 key 缺失时其模型自动退出候选链，因此换供应商只需改 .env，不动代码。
 // ============================================================
 
-export type ModelProvider = "agnes" | "aliyun";
+export type ModelProvider = "agnes" | "aliyun" | "deepseek";
 export type ModelTier = "low" | "high";
 export type ModelType =
   | "general"
@@ -44,6 +48,10 @@ export interface ModelEntry {
 }
 
 const PROVIDER_CONFIG: Record<ModelProvider, { baseURL: string; apiKey: string }> = {
+  deepseek: {
+    baseURL: process.env.DEEPSEEK_BASE_URL ?? "https://api.deepseek.com/v1",
+    apiKey: process.env.DEEPSEEK_API_KEY ?? "",
+  },
   agnes: {
     baseURL:
       process.env.AGNES_BASE_URL ??
@@ -58,8 +66,33 @@ const PROVIDER_CONFIG: Record<ModelProvider, { baseURL: string; apiKey: string }
   },
 };
 
+/**
+ * key 是否「真的配置了」。
+ *
+ * 只判非空是不够的：`.env` 从模板复制而来时，值可能是 `sk-your-api-key` 这类占位符，
+ * 非空但必然 401。这类 key 会让模型池拿它去真调一轮（agnes 域名不可达时还要等
+ * TCP 超时），既拖慢首字又污染日志。这里按长度 + 占位特征提前排掉，
+ * 让候选链只包含「有可能成功」的模型。
+ */
+function isKeyConfigured(key: string | undefined): boolean {
+  if (!key) return false;
+  const trimmed = key.trim();
+  // 真实 key 均在 30 字符以上；过短的必然是占位符
+  if (trimmed.length < 20) return false;
+  if (/your[-_ ]?api[-_ ]?key|placeholder|change[-_ ]?me|^sk-x+$|xxxx/i.test(trimmed)) {
+    return false;
+  }
+  return true;
+}
+
 // ── HIGH 档（agent / 文档 studio / 后台规划）：agnes 免费优先，不可用/额度耗尽降级阿里云 ──
 const HIGH_CHAIN: ModelEntry[] = [
+  // DeepSeek：当前唯一实测可用的凭据（deepseek-chat / deepseek-reasoner 均返回 200）。
+  // 首位放 chat 而非 reasoner —— reasoner 的思考内容在 reasoning_content 字段，
+  // 流式下 content 可能为空，放在前面会让"首字很快但正文空白"。
+  { modelName: "deepseek-chat", displayName: "DeepSeek Chat", provider: "deepseek", modelType: "general", tier: "high" },
+  { modelName: "deepseek-reasoner", displayName: "DeepSeek Reasoner", provider: "deepseek", modelType: "reasoning", tier: "high" },
+
   // 免费优先（agnes）
   { modelName: "agnes-2.5-flash", displayName: "Agnes 2.5 Flash", provider: "agnes", modelType: "general", tier: "high" },
 
@@ -86,6 +119,8 @@ const HIGH_CHAIN: ModelEntry[] = [
 
 // ── LOW 档（聊天室/标题/记忆/拆任务）：agnes 免费优先，额度用完降级阿里云 flash ──
 const LOW_CHAIN: ModelEntry[] = [
+  // DeepSeek：LOW 档只用 chat，便宜且延迟稳定
+  { modelName: "deepseek-chat", displayName: "DeepSeek Chat", provider: "deepseek", modelType: "general", tier: "low" },
   { modelName: "agnes-2.5-flash", displayName: "Agnes 2.5 Flash", provider: "agnes", modelType: "general", tier: "low" },
   { modelName: "qwen-flash-2025-07-28", displayName: "通义千问 Flash", provider: "aliyun", modelType: "general", tier: "low", freeQuotaEnd: "2026-11-07" },
   { modelName: "qwen3.7-flash-2026-07-15", displayName: "通义千问 3.7 Flash", provider: "aliyun", modelType: "general", tier: "low", freeQuotaEnd: "2026-11-07" },
@@ -95,6 +130,8 @@ const LOW_CHAIN: ModelEntry[] = [
 
 // ── Embedding 档（知识库 / memory 向量化）：不计入用户 token 精力条 ──
 // 阿里云百炼文本向量：v4 最新优先，v2 老版本兜底（额度参考「阿里云向量模型.txt」）
+// 注意：DeepSeek 没有 embedding 接口（POST /v1/embeddings 返回 404 not_found），
+// 所以即使对话走 DeepSeek，向量化仍必须由另一家提供（阿里云百炼 / 硅基流动 bge-m3 等）。
 const EMBEDDING_CHAIN: ModelEntry[] = [
   { modelName: "text-embedding-v4", displayName: "通义向量 v4", provider: "aliyun", modelType: "embedding", tier: "low", freeQuotaEnd: "2026-11-07" },
   { modelName: "text-embedding-v2", displayName: "通义向量 v2", provider: "aliyun", modelType: "embedding", tier: "low", freeQuotaEnd: "2026-11-07" },
@@ -170,7 +207,7 @@ export function getChain(tier: ModelTier): ModelEntry[] {
   return chain.filter((e) => {
     if (e.exhausted) return false; // 人工标记「已用完」：直接跳过，不再试 403
     if (!isModelAvailable(e.modelName)) return false;
-    if (!PROVIDER_CONFIG[e.provider].apiKey) return false;
+    if (!isKeyConfigured(PROVIDER_CONFIG[e.provider].apiKey)) return false;
     return true;
   });
 }
@@ -189,7 +226,7 @@ function getEmbeddingChain(): ModelEntry[] {
   return EMBEDDING_CHAIN.filter((e) => {
     if (e.exhausted) return false; // 人工标记「已用完」：直接跳过
     if (!isModelAvailable(e.modelName)) return false;
-    if (!PROVIDER_CONFIG[e.provider].apiKey) return false;
+    if (!isKeyConfigured(PROVIDER_CONFIG[e.provider].apiKey)) return false;
     return true;
   });
 }
@@ -197,7 +234,7 @@ function getEmbeddingChain(): ModelEntry[] {
 /** 按模型建原始 OpenAI SDK 客户端 */
 export function createClientFor(entry: ModelEntry): OpenAI {
   const { baseURL, apiKey } = PROVIDER_CONFIG[entry.provider];
-  if (!apiKey) throw new Error(`[model-pool] ${entry.provider} 未配置 API key`);
+  if (!isKeyConfigured(apiKey)) throw new Error(`[model-pool] ${entry.provider} 未配置有效 API key`);
   // maxRetries=0：429/403 直接抛给模型池切下一个模型，SDK 不重试已耗尽/限流的模型
   return new OpenAI({ apiKey, baseURL, maxRetries: 0 });
 }
@@ -205,7 +242,7 @@ export function createClientFor(entry: ModelEntry): OpenAI {
 /** 按模型建 AI SDK 模型（model 原样传 entry.modelName，禁止简写） */
 export function createModelFor(entry: ModelEntry): LanguageModel {
   const { baseURL, apiKey } = PROVIDER_CONFIG[entry.provider];
-  if (!apiKey) throw new Error(`[model-pool] ${entry.provider} 未配置 API key`);
+  if (!isKeyConfigured(apiKey)) throw new Error(`[model-pool] ${entry.provider} 未配置有效 API key`);
   return createOpenAI({ apiKey, baseURL }).chat(entry.modelName);
 }
 
