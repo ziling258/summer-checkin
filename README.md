@@ -102,7 +102,7 @@
 | 3D / 动效 | Three.js（react-three-fiber）、GSAP、Motion（按需动态加载）|
 | 后端 | Next.js API Routes、AI SDK、Prisma ORM |
 | 数据库 | PostgreSQL 16 + pgvector（向量检索）、Prisma |
-| AI | OpenAI 兼容 API，**模型池**多模型可配（默认 Agnes 中国站，Embedding 走阿里百炼）|
+| AI | OpenAI 兼容 API，**模型池**多模型可配（默认 DeepSeek V4.1 Flash / `deepseek-flash`；High 档开思考、Low 档关思考，Embedding 走本地 bge）|
 | 实时 | WebSocket（`ws`）独立 sidecar 进程 |
 | 文件存储 | 阿里云 OSS（头像预签名直传）|
 | 可视化 | 自绘热力图 / 统计条（无第三方图表库）|

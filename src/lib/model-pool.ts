@@ -11,8 +11,12 @@ import { assertInteractiveUsageAllowed, recordUsage } from "@/lib/usage";
 // model 必须传「完整原始模型字符串」，禁止简写（简写会调用 latest 版本，扣另一套额度）。
 //
 // 分档：
-// - LOW  ：聊天室 / 标题生成 / 记忆提取 / 计划拆分 —— deepseek-chat 优先，降级 agnes flash、阿里云 flash。
-// - HIGH ：agent / 文档 studio / 后台规划 —— deepseek-chat 优先（reasoner 次位），降级 agnes、阿里云。
+// - LOW  ：聊天室 / 标题生成 / 记忆提取 / 计划拆分 —— deepseek-flash（关思考），降级 V4 Pro、agnes flash、阿里云 flash。
+// - HIGH ：agent / 文档 studio / 后台规划 —— deepseek-flash（开思考，effort=high），降级 V4 Pro、agnes、阿里云。
+//
+// 说明：deepseek-chat / deepseek-reasoner 已于 2026-07-24 下线（旧名仍被临时路由到
+// deepseek-flash，但不再出现在官方模型列表里），因此本项目统一改用 API 名 deepseek-flash
+// （当前指向 DeepSeek-V4.1-Flash-1017 修订版）。
 //
 // 候选链的过滤规则是「provider 的 key 真的可用」，不是「key 非空」——
 // 从 .env.example 复制来的 sk-your-api-key 这类占位符会被跳过，避免拿它去真调一轮。
@@ -38,8 +42,12 @@ export interface ModelEntry {
   displayName: string;
   provider: ModelProvider;
   modelType: ModelType;
-  /** 思考类模型（带 -thinking / deepseek-r1 / qvq），需 enable_thinking */
+  /** 阿里云系模型需显式开启思考（enable_thinking:true）；DeepSeek V4 默认就开，不需要这个字段 */
   thinking?: boolean;
+  /** DeepSeek V4 系列：显式关闭思考（thinking:{type:"disabled"}）。轻量面必开 */
+  disableThinking?: boolean;
+  /** DeepSeek V4 系列思考深度（reasoning_effort）：low | high | max，只能调深度、关不掉思考 */
+  effort?: "low" | "high" | "max";
   tier: ModelTier;
   /** 免费额度到期（元信息，不参与逻辑；实际以 403 为准） */
   freeQuotaEnd?: string;
@@ -98,11 +106,13 @@ function isKeyConfigured(key: string | undefined): boolean {
 
 // ── HIGH 档（agent / 文档 studio / 后台规划）：agnes 免费优先，不可用/额度耗尽降级阿里云 ──
 const HIGH_CHAIN: ModelEntry[] = [
-  // DeepSeek：当前唯一实测可用的凭据（deepseek-chat / deepseek-reasoner 均返回 200）。
-  // 首位放 chat 而非 reasoner —— reasoner 的思考内容在 reasoning_content 字段，
-  // 流式下 content 可能为空，放在前面会让"首字很快但正文空白"。
-  { modelName: "deepseek-chat", displayName: "DeepSeek Chat", provider: "deepseek", modelType: "general", tier: "high" },
-  { modelName: "deepseek-reasoner", displayName: "DeepSeek Reasoner", provider: "deepseek", modelType: "reasoning", tier: "high" },
+  // DeepSeek V4.1-Flash（API 名 deepseek-flash，当前指向 2026-10-17 修订版）：
+  // 1M 上下文 / 384K 输出 / 原生工具调用与视觉，官方基准已超过 V4 Pro，单价约其 1/4。
+  // 该模型默认就思考，能力面保留思考并显式拉高 effort —— 实测工具调用 1.04s 完成、
+  // 流式首正文约 1.1s，换多步规划更稳。
+  { modelName: "deepseek-flash", displayName: "DeepSeek V4.1 Flash", provider: "deepseek", modelType: "general", effort: "high", tier: "high" },
+  // 兜底：V4 Pro 仍在架，与 Flash 独立限流池（500 vs 2500 并发），Flash 限流时换过去
+  { modelName: "deepseek-v4-pro", displayName: "DeepSeek V4 Pro", provider: "deepseek", modelType: "reasoning", effort: "high", tier: "high" },
 
   // 免费优先（agnes）
   { modelName: "agnes-2.5-flash", displayName: "Agnes 2.5 Flash", provider: "agnes", modelType: "general", tier: "high" },
@@ -130,8 +140,11 @@ const HIGH_CHAIN: ModelEntry[] = [
 
 // ── LOW 档（聊天室/标题/记忆/拆任务）：agnes 免费优先，额度用完降级阿里云 flash ──
 const LOW_CHAIN: ModelEntry[] = [
-  // DeepSeek：LOW 档只用 chat，便宜且延迟稳定
-  { modelName: "deepseek-chat", displayName: "DeepSeek Chat", provider: "deepseek", modelType: "general", tier: "low" },
+  // 轻量面（聊天室 / 标题 / 记忆 / 拆任务）显式关思考：
+  // 实测同一句话 completion_tokens 80 → 30、流式首正文 1.08s → 0.55s，短任务上质量无明显差异。
+  { modelName: "deepseek-flash", displayName: "DeepSeek V4.1 Flash（关思考）", provider: "deepseek", modelType: "general", disableThinking: true, tier: "low" },
+  // 兜底：Flash 全挂时退到 V4 Pro，同样关思考，避免标题这类短任务被思考拖慢
+  { modelName: "deepseek-v4-pro", displayName: "DeepSeek V4 Pro", provider: "deepseek", modelType: "general", disableThinking: true, tier: "low" },
   { modelName: "agnes-2.5-flash", displayName: "Agnes 2.5 Flash", provider: "agnes", modelType: "general", tier: "low" },
   { modelName: "qwen-flash-2025-07-28", displayName: "通义千问 Flash", provider: "aliyun", modelType: "general", tier: "low", freeQuotaEnd: "2026-11-07" },
   { modelName: "qwen3.7-flash-2026-07-15", displayName: "通义千问 3.7 Flash", provider: "aliyun", modelType: "general", tier: "low", freeQuotaEnd: "2026-11-07" },
@@ -262,6 +275,25 @@ function getEmbeddingChain(): ModelEntry[] {
   });
 }
 
+/**
+ * 组装「思考模式」请求字段，平铺进 chat.completions 的 body。
+ *
+ * 实测结论（deepseek-flash，2026-11）：
+ * - 默认开启思考，响应里带 reasoning_content；
+ * - `thinking:{type:"disabled"}` 才能真正关掉（completion_tokens 80 → 30，首正文 1.08s → 0.55s）；
+ * - `reasoning_effort` 只能调深度（low/high/max），关不掉思考；
+ * - `enable_thinking` 是阿里云系的开关键，对 DeepSeek 无效（传了也照想）。
+ *
+ * 所以「要不要思考」由档位决定：能力面保留，轻量面显式关闭。
+ */
+function thinkingParams(entry: ModelEntry): Record<string, unknown> {
+  const body: Record<string, unknown> = {};
+  if (entry.disableThinking) body.thinking = { type: "disabled" };
+  else if (entry.thinking) body.enable_thinking = true;
+  if (entry.effort) body.reasoning_effort = entry.effort;
+  return body;
+}
+
 /** 按模型建原始 OpenAI SDK 客户端 */
 export function createClientFor(entry: ModelEntry): OpenAI {
   const { baseURL, apiKey } = PROVIDER_CONFIG[entry.provider];
@@ -380,8 +412,8 @@ export async function completionsWithFallback<T>(
   for (const entry of chain) {
     try {
       const client = createClientFor(entry);
-      // 思考类模型需开启 enable_thinking，否则只输出 reasoning_content、content 为空
-      const extraBody = entry.thinking ? { extra_body: { enable_thinking: true } } : {};
+      // 思考相关字段（关思考 / 思考深度），平铺进请求体；调用方 ...extraBody 展开后直接生效
+      const extraBody = thinkingParams(entry);
       const data = await fn(entry, client, extraBody);
       if (usage) {
         const u = (data as { usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number } })?.usage;
@@ -437,13 +469,19 @@ export async function streamTextWithFallback(
       const model = createModelFor(entry);
       // maxRetries=0：429/403 直接抛给模型池切下一个模型，SDK 不重试已耗尽/限流的模型
       const options = { ...build(entry, model), maxRetries: 0 };
-      // 思考类模型注入 enable_thinking（extra_body），否则只出 reasoning 不出内容
-      if (entry.thinking) {
+      // 思考相关字段注入 extraBody（AI SDK 会把 extraBody 合并进请求体）。
+      // 调用方已给的 extraBody 优先 —— 例如 deepThink 开关把 effort 提到 max。
+      const extras = thinkingParams(entry);
+      if (Object.keys(extras).length > 0) {
+        const callerOpenai = (options.providerOptions?.openai ?? {}) as Record<string, unknown>;
         options.providerOptions = {
           ...(options.providerOptions ?? {}),
           openai: {
-            ...((options.providerOptions?.openai ?? {}) as Record<string, unknown>),
-            extraBody: { enable_thinking: true },
+            ...callerOpenai,
+            extraBody: {
+              ...extras,
+              ...((callerOpenai.extraBody ?? {}) as Record<string, unknown>),
+            },
           },
         } as StreamTextOptions["providerOptions"];
       }

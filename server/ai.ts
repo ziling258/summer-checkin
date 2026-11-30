@@ -106,7 +106,7 @@ export async function handleAI(
   broadcast({ type: "ai:start", requestId, aiRole });
 
   // 聊天室走模型池 LOW 档，候选链顺序由 .env 实际配置决定
-  // （当前为 deepseek-chat 优先，未配置时降级 agnes / 阿里云 flash）
+  // （当前为 deepseek-flash 关思考优先，未配置时降级 V4 Pro / agnes / 阿里云 flash）
   let stream: ReadableStream<string>;
   try {
     const pooled = await streamTextWithFallback(

@@ -25,11 +25,13 @@ export function getAIModel(tier: ModelTier = "high") {
 
 /**
  * 获取深度思考 provider options。
- * 模型池当前链内没有思考类模型（-thinking / r1 / qvq），deepThink 暂不生效；
- * 后续加入 thinking 模型时，按 entry.thinking 注入 enable_thinking。
+ * DeepSeek V4 系列默认就思考，所以这里不是「开关思考」而是「调深度」：
+ * deepThink=true 时把 reasoning_effort 提到 max（想得更久更准），false 时返回 undefined，
+ * 沿用模型池给该档的默认（HIGH=high，LOW=关思考）。
  */
-export function getDeepThinkOptions(_deepThink: boolean) {
-  return undefined;
+export function getDeepThinkOptions(deepThink: boolean) {
+  if (!deepThink) return undefined;
+  return { openai: { extraBody: { reasoning_effort: "max" } } };
 }
 
 /**
