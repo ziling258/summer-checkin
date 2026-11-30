@@ -18,6 +18,45 @@ const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 /** multipart 边界与表单字段额外开销，留 64KB 余量 */
 const MULTIPART_OVERHEAD = 64 * 1024;
 
+/**
+ * 每用户配额：文档篇数 + 总字符数。
+ * 单文件 10MB 只挡住了单个请求，不挡「反复传」；这里兜住整体膨胀。
+ * 同名文档是覆盖（KnowledgeDoc 上有 userId+sourceName 唯一键），不占新额度。
+ */
+const MAX_DOCS_PER_USER = Number(process.env.KNOWLEDGE_MAX_DOCS ?? 100);
+const MAX_TOTAL_CHARS = Number(process.env.KNOWLEDGE_MAX_CHARS ?? 5_000_000);
+
+/** 返回超限原因；未超限返回 null */
+async function checkQuota(
+  userId: string,
+  sourceName: string,
+  incomingChars: number
+): Promise<string | null> {
+  const [docCount, existing, totals] = await Promise.all([
+    prisma.knowledgeDoc.count({ where: { userId } }),
+    prisma.knowledgeDoc.findUnique({
+      where: { userId_sourceName: { userId, sourceName } },
+      select: { id: true },
+    }),
+    prisma.$queryRaw<Array<{ chars: number }>>`
+      SELECT COALESCE(SUM(LENGTH(content)), 0)::int AS chars
+      FROM knowledgedoc WHERE "userId" = ${userId}
+    `,
+  ]);
+
+  if (!existing && docCount >= MAX_DOCS_PER_USER) {
+    return `知识库文档数已达上限（${MAX_DOCS_PER_USER} 篇），请先删除不用的文档再上传`;
+  }
+
+  const used = Number(totals[0]?.chars ?? 0);
+  if (used + incomingChars > MAX_TOTAL_CHARS) {
+    const wan = (n: number) => (n / 10000).toFixed(0);
+    return `知识库容量已满（已用 ${wan(used)} 万字 / 上限 ${wan(MAX_TOTAL_CHARS)} 万字），请先删除不用的文档`;
+  }
+
+  return null;
+}
+
 // ---- GET: 列出用户文档 ----
 export async function GET() {
   const user = await getAuthUser();
@@ -142,6 +181,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const overQuota = await checkQuota(user.id, fileName, text.length);
+    if (overQuota) {
+      return NextResponse.json({ error: overQuota }, { status: 413 });
+    }
+
     const result = await processKnowledgeText({
       userId: user.id,
       text,
@@ -166,6 +210,10 @@ export async function POST(request: NextRequest) {
   }
 
   const sourceName = (body?.name?.trim() || "手动输入") + ".txt";
+  const overQuota = await checkQuota(user.id, sourceName, text.length);
+  if (overQuota) {
+    return NextResponse.json({ error: overQuota }, { status: 413 });
+  }
   const result = await processKnowledgeText({
     userId: user.id,
     text,

@@ -176,12 +176,15 @@ npm run ws:dev     # WebSocket sidecar（:3001，聊天室 + AI 依赖它）
 | `LOCAL_EMBEDDING_BASE_URL` | 本地向量服务地址（默认 `http://embedding:8765/v1`）|
 | `EMBEDDING_API_KEY` / `MODEL` / `BASE_URL` | 仅 `EMBEDDING_PROVIDER=aliyun` 时使用（默认阿里百炼）|
 | `AI_TOKEN_LIMIT` | 每用户每日 token 上限（0 = 不限，默认 200000）|
+| `ALLOW_SIGNUP` | 自助注册开关（默认 `false`；无邮件服务无法验证邮箱，开号用脚本）|
+| `KNOWLEDGE_MAX_DOCS` / `KNOWLEDGE_MAX_CHARS` | 知识库每用户配额（默认 100 篇 / 500 万字）|
 | `BETTER_AUTH_SECRET` | 会话签名密钥（`openssl rand -base64 32`）|
 | `BETTER_AUTH_URL` | 登录回调地址（部署时 = 公网访问地址，不带端口）|
 | `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` | Server Actions 加密密钥（`openssl rand -hex 32`）|
 | `OSS_ACCESS_KEY_ID` / `SECRET` | 阿里云 OSS 凭证（头像直传）|
 | `OSS_BUCKET` / `REGION` / `PUBLIC_BASE_URL` | OSS Bucket 配置 |
 | `CRON_SECRET` | agent 定时接口 Bearer 鉴权（服务器本地维护，勿整包覆盖 .env）|
+| `AGENT_CRON` / `BACKUP_CRON` | 调度容器的 cron 表达式（默认每天 08:00 / 03:30，按 Asia/Shanghai）|
 
 ## 📁 项目结构
 
@@ -206,7 +209,9 @@ npm run ws:dev     # WebSocket sidecar（:3001，聊天室 + AI 依赖它）
 
 | 脚本 | 用途 |
 |---|---|
+| `scripts/create-user.ts` | 管理员创建账号（自助注册关闭后的开号入口）|
 | `scripts/reset-password.ts` | 管理员重置用户密码（scrypt 与 Better Auth 兼容）|
+| `scripts/scheduler.sh` | 调度容器入口：每日 Agent / 数据库备份（也可手动 `agent` / `backup`）|
 | `scripts/extract_pdf.py` / `extract_docx.py` | 知识库 PDF / Word 文本提取 |
 | `scripts/deploy.sh` | Docker 镜像构建与上传部署 |
 | `scripts/server-setup.sh` | 新服务器初始化（装 Docker / 开端口）|
@@ -229,7 +234,7 @@ npm run ws:dev     # WebSocket sidecar（:3001，聊天室 + AI 依赖它）
 ## 🐳 部署（Docker）
 
 ```bash
-# 一键部署（前端 + WebSocket + PostgreSQL + 向量服务 + Nginx）
+# 一键部署（前端 + WebSocket + PostgreSQL + 向量服务 + 调度 + Nginx）
 docker compose up -d --build
 ```
 
@@ -237,6 +242,47 @@ docker compose up -d --build
 - `BETTER_AUTH_URL` 设置为服务器的公网地址（不含端口，走 Nginx 80）
 - 首次部署后需初始化数据库：`prisma db push` + `prisma db seed`
 - 生产环境注意：修改 `docker-compose.yml` 中 PostgreSQL 默认密码；容器内置 Python 用于 PDF / Word 文本提取
+
+### 账号：自助注册默认关闭
+
+站点没有配置邮件服务，无法验证邮箱，因此 `emailAndPassword.disableSignUp` 默认开启
+（`ALLOW_SIGNUP=false`）。`/register` 页面会直接提示「注册暂未开放」，接口层同样拒绝。
+
+开号用脚本（密码哈希调用 `better-auth/crypto`，与登录校验同一套实现）：
+
+```bash
+# 服务器上（容器内执行）
+docker exec summer-checkin-app node node_modules/tsx/dist/cli.mjs \
+  /app/scripts/create-user.ts alice@example.com 'Passw0rd!' Alice
+
+# 重置密码
+docker exec summer-checkin-app node node_modules/tsx/dist/cli.mjs \
+  /app/scripts/reset-password.ts alice@example.com 'NewPassw0rd!'
+```
+
+需要临时开放注册时，`.env` 里设 `ALLOW_SIGNUP=true` 并重建 app 容器。
+
+### 定时任务与备份（scheduler 容器）
+
+`scheduler` 容器（`Dockerfile.cron`，alpine + curl + pg_dump）内置 crond，按 `Asia/Shanghai` 执行两件事：
+
+| 任务 | 默认时间 | 行为 |
+|---|---|---|
+| 每日 Agent | 每天 08:00 | `GET /api/agent/cron/daily`（带 `CRON_SECRET`），跑后台四阶段任务 |
+| 数据库备份 | 每天 03:30 | `pg_dump -Fc` 写入 `backup_data` 卷，保留最近 7 份 |
+
+```bash
+docker compose logs -f scheduler                 # 看触发与结果
+docker compose exec scheduler /scheduler.sh agent   # 手动触发一次 Agent
+docker compose exec scheduler /scheduler.sh backup  # 手动备份一次
+```
+
+恢复备份（会覆盖当前库，谨慎）：
+
+```bash
+docker compose exec -T postgres pg_restore -U postgres -d summer_checkin --clean --if-exists \
+  < <(docker compose exec -T scheduler sh -c 'cat /backup/<文件名>.dump')
+```
 
 ### 知识库向量化（embedding 容器）
 

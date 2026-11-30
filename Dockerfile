@@ -28,6 +28,11 @@ RUN DATABASE_URL=mysql://dummy:dummy@localhost:3306/dummy npx prisma generate
 # 复制全部源码
 COPY . .
 
+# 必须在 COPY 之后再生成一次：src/lib/generated/prisma 是入库的生成产物，
+# 上面的 COPY . . 会把它覆盖回旧版本（schema 新增字段后客户端不带新列，
+# better-auth 1.7 会因此报 SCHEMA_MISMATCH）。
+RUN DATABASE_URL=mysql://dummy:dummy@localhost:3306/dummy npx prisma generate
+
 # 构建 Next.js（output: "standalone"）
 # 构建时 Prisma adapter 需要 DATABASE_URL 环境变量，给个占位值即可
 ENV DATABASE_URL=mysql://dummy:dummy@localhost:3306/dummy

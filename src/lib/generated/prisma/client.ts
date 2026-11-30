@@ -57,6 +57,12 @@ export type Session = Prisma.SessionModel
  */
 export type Account = Prisma.AccountModel
 /**
+ * Model Verification
+ * better-auth 1.7 的 verification 表（邮箱验证 / 一次性 token 用）。
+ * 本项目未开邮件验证，表建着备用，否则启动时会报 schema mismatch。
+ */
+export type Verification = Prisma.VerificationModel
+/**
  * Model Plan
  * 
  */

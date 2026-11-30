@@ -95,6 +95,8 @@ services:
       LOCAL_EMBEDDING_BASE_URL: ${LOCAL_EMBEDDING_BASE_URL:-http://embedding:8765/v1}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
+      # 自助注册开关：默认关闭（无邮件服务无法验证邮箱），开号用 scripts/create-user.ts
+      ALLOW_SIGNUP: ${ALLOW_SIGNUP:-false}
       # 额外允许的访问来源（逗号分隔），用于局域网 IP / 临时域名访问
       BETTER_AUTH_TRUSTED_ORIGINS: ${BETTER_AUTH_TRUSTED_ORIGINS:-}
       NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: ${NEXT_SERVER_ACTIONS_ENCRYPTION_KEY}
@@ -107,11 +109,43 @@ services:
       CRON_SECRET: ${CRON_SECRET:-}
       HOSTNAME: "0.0.0.0"
       AI_TOKEN_LIMIT: ${AI_TOKEN_LIMIT:-200000}
+      # 知识库每用户配额：文档篇数 / 总字符数（单文件 10MB 之外的兜底）
+      KNOWLEDGE_MAX_DOCS: ${KNOWLEDGE_MAX_DOCS:-100}
+      KNOWLEDGE_MAX_CHARS: ${KNOWLEDGE_MAX_CHARS:-5000000}
     volumes:
       - knowledge_data:/app/knowledge
     ports:
       # 只绑本机：nginx 走内部网络访问 app，公网必须经 nginx（80）入口
       - "127.0.0.1:3000:3000"
+    networks:
+      - app-network
+
+  # ============================================================
+  # 定时任务：每日 Agent（四阶段后台任务）+ 数据库每日备份
+  # 之前这个接口没有任何调用方，等于从没跑过；现在由容器内 crond 触发。
+  # 时间按 Asia/Shanghai 解释（镜像内已装 tzdata 并设默认时区）。
+  # ============================================================
+  scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile.cron
+    image: summer-checkin-cron:latest
+    container_name: summer-checkin-cron
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      CRON_SECRET: ${CRON_SECRET:-}
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-summer_checkin_dev}@postgres:5432/summer_checkin
+      # cron 表达式可覆盖：默认每天 08:00 跑 Agent，03:30 备份
+      AGENT_CRON: ${AGENT_CRON:-0 8 * * *}
+      BACKUP_CRON: ${BACKUP_CRON:-30 3 * * *}
+    volumes:
+      - backup_data:/backup
+    depends_on:
+      postgres:
+        condition: service_healthy
+      app:
+        condition: service_started
     networks:
       - app-network
 
@@ -131,6 +165,8 @@ services:
 volumes:
   postgres_data:
   knowledge_data:
+  # pg_dump 产物，保留最近 7 份
+  backup_data:
 
 networks:
   app-network:

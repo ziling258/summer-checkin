@@ -66,6 +66,11 @@ model Account {
   password     String?
   accessToken  String?
   refreshToken String?
+  // better-auth 1.7 要求这几列存在（OAuth 相关，本项目未启用 OAuth，全部可空）
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -73,6 +78,19 @@ model Account {
 
   @@unique([providerId, accountId])
   @@map("account")
+}
+
+/// better-auth 1.7 的 verification 表（邮箱验证 / 一次性 token 用）。
+/// 本项目未开邮件验证，表建着备用，否则启动时会报 schema mismatch。
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  @@map("verification")
 }
 
 model Plan {

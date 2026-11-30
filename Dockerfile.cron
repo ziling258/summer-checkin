@@ -1,0 +1,18 @@
+# ============================================================
+# 定时任务容器：每日 Agent + 数据库备份
+# 单独一个容器，只跑 crond，不掺进 app 进程树。
+# ============================================================
+FROM alpine:3.20
+
+# curl：调 /api/agent/cron/daily
+# postgresql16-client：pg_dump（与服务端 pg16 版本对齐，避免跨版本 dump 报错）
+# tzdata：alpine 默认没有时区库，不装的话 TZ=Asia/Shanghai 会被静默忽略，
+#         每日 8 点的任务会跑在 UTC 8 点（北京时间 16 点）
+RUN apk add --no-cache curl postgresql16-client tzdata \
+    && cp /usr/share/zoneinfo/Asia/Shanghai /etc/localtime \
+    && echo "Asia/Shanghai" > /etc/timezone
+
+COPY scripts/scheduler.sh /scheduler.sh
+RUN chmod +x /scheduler.sh
+
+ENTRYPOINT ["/scheduler.sh"]
