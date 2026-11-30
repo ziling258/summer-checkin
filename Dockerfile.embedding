@@ -1,47 +1,44 @@
 # ============================================================
-# Python Embedding 服务
-# 模型: BAAI/bge-small-zh-v1.5 (24MB, 512维, 中文优化)
+# 本地 Embedding 服务镜像
+# 模型: BAAI/bge-small-zh-v1.5（ONNX fp32，512 维，中文优化）
 # 端口: 8765
-# 注意: 云服务器虚拟 CPU 可能不兼容 torch 2.x 的 AVX2 指令，
-# 使用 Python 3.10 + torch 1.13.1
+#
+# 为什么不用 sentence-transformers / torch：
+#   只为跑一个 24M 参数的小模型装 800MB 的 torch 不划算，同机还要跑 Next.js 和 PG。
+#   onnxruntime + tokenizers 两个 wheel 就够，镜像 ~300MB，CPU 推理 20ms/条。
+#
+# 模型在构建期下载并打进镜像：容器启动不联网、不受运行时网络波动影响，
+# 也避免「服务起来了但模型还在下」这种半可用状态。
 # ============================================================
-FROM python:3.10-slim
+
+ARG BASE_IMAGE=docker.m.daocloud.io/library/python:3.11-slim
+FROM ${BASE_IMAGE}
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    MODEL_DIR=/app/model \
+    PORT=8765
 
 WORKDIR /app
 
-# 系统依赖
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    libgomp1 \
-    && rm -rf /var/lib/apt/lists/*
+# 国内 pip 源：直连 PyPI 常见超时
+RUN pip config set global.index-url https://mirrors.aliyun.com/pypi/simple/ && \
+    pip config set global.trusted-host mirrors.aliyun.com && \
+    pip install --no-cache-dir \
+        onnxruntime==1.20.1 \
+        tokenizers==0.21.1 \
+        "numpy<2"
 
-# 先装 torch CPU 版
-RUN pip install --no-cache-dir \
-    --index-url https://download.pytorch.org/whl/cpu \
-    --trusted-host download.pytorch.org \
-    torch
+# 构建期下载模型（默认走 hf-mirror；可用 --build-arg 覆盖）
+ARG HF_ENDPOINT=https://hf-mirror.com
+ARG MODEL_REPO=Xenova/bge-small-zh-v1.5
+ENV HF_ENDPOINT=${HF_ENDPOINT} \
+    MODEL_REPO=${MODEL_REPO}
+COPY src/lib/rag/embedding_service/download_model.py /app/download_model.py
+RUN python /app/download_model.py
 
-# 其他依赖用阿里云镜像（版本锁定，兼容 torch 1.13.1）
-RUN pip config set global.index-url https://mirrors.aliyun.com/pypi/simple/
-RUN pip config set global.trusted-host mirrors.aliyun.com
-RUN pip install --no-cache-dir \
-    fastapi \
-    "uvicorn[standard]" \
-    "sentence-transformers==2.2.2" \
-    "transformers==4.30.2" \
-    "numpy<2" \
-    pydantic
-
-# CPU 兼容性环境变量
-ENV OPENBLAS_CORETYPE=NEHALEM
-ENV MKL_ENABLE_INSTRUCTIONS=SSE4_2
-
-# 模型缓存目录（模型从 volume 挂载，不预下载）
-ENV HF_HOME=/app/models
-ENV TRANSFORMERS_CACHE=/app/models/transformers
-
-# 复制服务代码
-COPY src/lib/rag/embedding_service/server.py ./server.py
+COPY src/lib/rag/embedding_service/server.py /app/server.py
 
 EXPOSE 8765
 
-CMD ["python", "server.py"]
+CMD ["python", "/app/server.py"]

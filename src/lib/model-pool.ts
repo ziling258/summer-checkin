@@ -19,7 +19,7 @@ import { assertInteractiveUsageAllowed, recordUsage } from "@/lib/usage";
 // 每个 provider 的 key 缺失时其模型自动退出候选链，因此换供应商只需改 .env，不动代码。
 // ============================================================
 
-export type ModelProvider = "agnes" | "aliyun" | "deepseek";
+export type ModelProvider = "agnes" | "aliyun" | "deepseek" | "local";
 export type ModelTier = "low" | "high";
 export type ModelType =
   | "general"
@@ -57,14 +57,25 @@ const PROVIDER_CONFIG: Record<ModelProvider, { baseURL: string; apiKey: string }
       process.env.AGNES_BASE_URL ??
       process.env.DASHSCOPE_BASE_URL ??
       "https://api.agnes-ai.cn/v1",
-    apiKey: process.env.AGNES_API_KEY ?? process.env.DASHSCOPE_API_KEY ?? "",
+    apiKey: process.env.AGNES_API_KEY || process.env.DASHSCOPE_API_KEY || "",
   },
   aliyun: {
     baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1",
-    // 现有项目里 EMBEDDING_API_KEY 就是阿里百炼 key（知识库 embedding 一直在用），可复用
-    apiKey: process.env.ALIYUN_API_KEY ?? process.env.EMBEDDING_API_KEY ?? "",
+    // 现有项目里 EMBEDDING_API_KEY 就是阿里百炼 key（知识库 embedding 一直在用），可复用。
+    // 注意用 || 而不是 ??：.env 里 ALIYUN_API_KEY= 是空字符串，?? 只挡 null/undefined，
+    // 会让空串"胜出"、把后面有效的 EMBEDDING_API_KEY 顶掉，最终 provider 无 key 被整链跳过。
+    apiKey: process.env.ALIYUN_API_KEY || process.env.EMBEDDING_API_KEY || "",
+  },
+  // 本地 embedding 容器（src/lib/rag/embedding_service），OpenAI 兼容、无需 key。
+  // apiKey 只在 SDK 构造时必须非空，服务端不校验。
+  local: {
+    baseURL: process.env.LOCAL_EMBEDDING_BASE_URL || "http://embedding:8765/v1",
+    apiKey: "local-embedding-no-auth",
   },
 };
+
+/** 无需 API key 的 provider（本地服务） */
+const NO_KEY_PROVIDERS: ReadonlySet<ModelProvider> = new Set<ModelProvider>(["local"]);
 
 /**
  * key 是否「真的配置了」。
@@ -129,10 +140,27 @@ const LOW_CHAIN: ModelEntry[] = [
 ];
 
 // ── Embedding 档（知识库 / memory 向量化）：不计入用户 token 精力条 ──
-// 阿里云百炼文本向量：v4 最新优先，v2 老版本兜底（额度参考「阿里云向量模型.txt」）
+//
+// 默认走本地 embedding 容器（bge-small-zh-v1.5，512 维）：无 key、无额度、离线可跑。
+// 只有显式设置 EMBEDDING_PROVIDER=aliyun 时才切回阿里云百炼（text-embedding-v4 → v2）。
+//
+// 为什么按 provider 二选一、而不是像聊天那样排一条降级链：
+//   不同模型的向量维度不同（本地 512，百炼 v4/v2 1024），一旦在同一个库里混入两种维度，
+//   余弦相似度对维度不等的一律返回 0，检索会「静默全失配」——不报错但什么都搜不到。
+//   所以 embedding 必须单一来源；换 provider 就要清空 documentchunk 重新入库。
 // 注意：DeepSeek 没有 embedding 接口（POST /v1/embeddings 返回 404 not_found），
-// 所以即使对话走 DeepSeek，向量化仍必须由另一家提供（阿里云百炼 / 硅基流动 bge-m3 等）。
-const EMBEDDING_CHAIN: ModelEntry[] = [
+// 即使对话走 DeepSeek，向量化仍由下面这条链负责。
+const LOCAL_EMBEDDING_CHAIN: ModelEntry[] = [
+  {
+    modelName: "bge-small-zh-v1.5",
+    displayName: "本地 bge-small-zh-v1.5",
+    provider: "local",
+    modelType: "embedding",
+    tier: "low",
+  },
+];
+
+const ALIYUN_EMBEDDING_CHAIN: ModelEntry[] = [
   { modelName: "text-embedding-v4", displayName: "通义向量 v4", provider: "aliyun", modelType: "embedding", tier: "low", freeQuotaEnd: "2026-11-07" },
   { modelName: "text-embedding-v2", displayName: "通义向量 v2", provider: "aliyun", modelType: "embedding", tier: "low", freeQuotaEnd: "2026-11-07" },
 ];
@@ -221,11 +249,14 @@ export function pickModel(tier: ModelTier): ModelEntry {
   return chain[0];
 }
 
-/** 取 embedding 档可用候选链（过滤已耗尽 / 未配置 key 的 provider） */
+/** 取 embedding 档可用候选链（按 EMBEDDING_PROVIDER 选单一来源，过滤已耗尽 / 未配置 key） */
 function getEmbeddingChain(): ModelEntry[] {
-  return EMBEDDING_CHAIN.filter((e) => {
+  const preferred = (process.env.EMBEDDING_PROVIDER || "local").toLowerCase();
+  const chain = preferred === "aliyun" ? ALIYUN_EMBEDDING_CHAIN : LOCAL_EMBEDDING_CHAIN;
+  return chain.filter((e) => {
     if (e.exhausted) return false; // 人工标记「已用完」：直接跳过
     if (!isModelAvailable(e.modelName)) return false;
+    if (NO_KEY_PROVIDERS.has(e.provider)) return true;
     if (!isKeyConfigured(PROVIDER_CONFIG[e.provider].apiKey)) return false;
     return true;
   });
@@ -234,7 +265,9 @@ function getEmbeddingChain(): ModelEntry[] {
 /** 按模型建原始 OpenAI SDK 客户端 */
 export function createClientFor(entry: ModelEntry): OpenAI {
   const { baseURL, apiKey } = PROVIDER_CONFIG[entry.provider];
-  if (!isKeyConfigured(apiKey)) throw new Error(`[model-pool] ${entry.provider} 未配置有效 API key`);
+  if (!NO_KEY_PROVIDERS.has(entry.provider) && !isKeyConfigured(apiKey)) {
+    throw new Error(`[model-pool] ${entry.provider} 未配置有效 API key`);
+  }
   // maxRetries=0：429/403 直接抛给模型池切下一个模型，SDK 不重试已耗尽/限流的模型
   return new OpenAI({ apiKey, baseURL, maxRetries: 0 });
 }
@@ -242,7 +275,9 @@ export function createClientFor(entry: ModelEntry): OpenAI {
 /** 按模型建 AI SDK 模型（model 原样传 entry.modelName，禁止简写） */
 export function createModelFor(entry: ModelEntry): LanguageModel {
   const { baseURL, apiKey } = PROVIDER_CONFIG[entry.provider];
-  if (!isKeyConfigured(apiKey)) throw new Error(`[model-pool] ${entry.provider} 未配置有效 API key`);
+  if (!NO_KEY_PROVIDERS.has(entry.provider) && !isKeyConfigured(apiKey)) {
+    throw new Error(`[model-pool] ${entry.provider} 未配置有效 API key`);
+  }
   return createOpenAI({ apiKey, baseURL }).chat(entry.modelName);
 }
 
@@ -253,38 +288,73 @@ export interface PooledResult<T> {
 
 /**
  * 向量化（知识库 / memory embedding）：
- * 按档逐个尝试，额度耗尽自动降级到下一个模型。
+ * 单一 provider 内按序尝试，额度耗尽才降级到同 provider 的下一个模型。
+ * 本地服务有冷启动窗口（容器重启要重新载模型），对 503 / 连接失败做一次短重试。
  * 注意：不计入用户 token 精力条 —— 不 recordUsage、不 enforce 每日限额。
  */
 export async function embeddingWithFallback(
   input: string | string[]
 ): Promise<PooledResult<number[][]>> {
   const chain = getEmbeddingChain();
-  if (chain.length === 0) throw new Error(`[model-pool] embedding 档无可用的模型`);
+  if (chain.length === 0) {
+    const preferred = (process.env.EMBEDDING_PROVIDER || "local").toLowerCase();
+    throw new Error(
+      preferred === "aliyun"
+        ? "[model-pool] embedding 不可用：EMBEDDING_PROVIDER=aliyun 但未配置有效 EMBEDDING_API_KEY / ALIYUN_API_KEY"
+        : "[model-pool] embedding 不可用：本地向量服务未启用"
+    );
+  }
   let lastErr: unknown;
   for (const entry of chain) {
-    try {
-      const client = createClientFor(entry);
-      const res = await client.embeddings.create({
-        model: entry.modelName,
-        input,
-      });
-      const sorted = [...res.data].sort((a, b) => a.index - b.index);
-      console.log(`[model-pool] embedding 使用 model=${entry.modelName} provider=${entry.provider}`);
-      return { data: sorted.map((item) => item.embedding), model: entry.modelName };
-    } catch (err) {
-      if (isQuotaError(err)) {
-        if (isRateLimitError(err)) {
-          markModelRateLimited(entry.modelName);
-          console.warn(`[model-pool] ${entry.modelName} 触发限流，冷却 60s 后重试`);
-        } else {
-          markModelExhausted(entry.modelName);
-          console.warn(`[model-pool] ${entry.modelName} 免费额度耗尽，降级`);
+    // 本地容器冷启动（重新加载 ONNX 模型）约 2-4s，给一次重试机会
+    const maxAttempts = entry.provider === "local" ? 2 : 1;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        const client = createClientFor(entry);
+        const res = await client.embeddings.create({
+          model: entry.modelName,
+          input,
+          // 显式要 float：SDK 默认改请求 encoding_format=base64 再本地解码，
+          // 任何不严格实现 base64 的服务端都会让向量静默错位（曾出现过全 0 向量）
+          encoding_format: "float",
+        });
+        const sorted = [...res.data].sort((a, b) => a.index - b.index);
+        console.log(`[model-pool] embedding 使用 model=${entry.modelName} provider=${entry.provider}`);
+        return { data: sorted.map((item) => item.embedding), model: entry.modelName };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+
+        // 本地服务未就绪 / 短暂拒连：重试一次，仍失败再抛，避免上传阶段误报成"额度问题"
+        if (
+          entry.provider === "local" &&
+          attempt < maxAttempts &&
+          /503|ECONNREFUSED|ECONNRESET|fetch failed|socket hang up/i.test(msg)
+        ) {
+          console.warn(`[model-pool] 本地向量服务暂不可用，1.5s 后重试：${msg}`);
+          await new Promise((r) => setTimeout(r, 1500));
+          continue;
         }
-        lastErr = err;
-        continue;
+
+        if (entry.provider === "local") {
+          throw new Error(
+            `[model-pool] 本地向量服务不可用（${PROVIDER_CONFIG.local.baseURL}）：${msg}。` +
+              `请确认容器已启动：docker compose ps embedding && docker compose logs --tail=50 embedding`
+          );
+        }
+
+        if (isQuotaError(err)) {
+          if (isRateLimitError(err)) {
+            markModelRateLimited(entry.modelName);
+            console.warn(`[model-pool] ${entry.modelName} 触发限流，冷却 60s 后重试`);
+          } else {
+            markModelExhausted(entry.modelName);
+            console.warn(`[model-pool] ${entry.modelName} 免费额度耗尽，降级`);
+          }
+          lastErr = err;
+          break; // 换下一个模型
+        }
+        throw err;
       }
-      throw err;
     }
   }
   throw lastErr ?? new Error(`[model-pool] embedding 档所有模型请求失败`);

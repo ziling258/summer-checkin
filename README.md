@@ -120,12 +120,15 @@
   │
   └─ WebSocket ─────► server/index.ts（聊天室 + AI 流式回复）
                          │
-                         └─ Prisma ──► PostgreSQL 16 + pgvector
+                         ├─ Prisma ──► PostgreSQL 16
+                         │
+                         └─ Embedding ──► embedding 容器（bge-small-zh-v1.5，:8765）
 ```
 
 - **Next.js 应用**：页面、API、AI 智能体、知识库
 - **WebSocket sidecar**（`server/`）：独立进程，承载多人聊天室与 AI 流式回复
-- **PostgreSQL**：主数据 + pgvector 向量检索（文档分块 / 用户记忆）
+- **PostgreSQL**：主数据 + 文档分块（embedding 以 jsonb 存储，检索在应用内做余弦排序）
+- **embedding 容器**：本地向量化服务，OpenAI 兼容接口，知识库上传与检索都走它
 - **OSS**：头像对象存储，浏览器直传，应用只签发预签名 URL
 
 ## 🚀 快速开始
@@ -168,7 +171,10 @@ npm run ws:dev     # WebSocket sidecar（:3001，聊天室 + AI 依赖它）
 | `AGNES_API_KEY` / `DASHSCOPE_API_KEY` | AI 对话 API Key（OpenAI 兼容；模型池优先读 `AGNES_*`，`DASHSCOPE_*` 兼容旧配置）|
 | `AGNES_BASE_URL` / `DASHSCOPE_BASE_URL` | 对话 API 地址（默认 `https://api.agnes-ai.cn/v1` 中国站）|
 | `DASHSCOPE_MODEL` | 对话模型（默认 `agnes-2.5-flash`）|
-| `EMBEDDING_API_KEY` / `MODEL` / `BASE_URL` | 向量模型（默认阿里百炼）|
+| `DEEPSEEK_API_KEY` / `BASE_URL` | DeepSeek 对话（OpenAI 兼容，模型池 HIGH/LOW 首位）|
+| `EMBEDDING_PROVIDER` | 向量化来源：`local`（默认，走 embedding 容器）/ `aliyun`（需有效 key）|
+| `LOCAL_EMBEDDING_BASE_URL` | 本地向量服务地址（默认 `http://embedding:8765/v1`）|
+| `EMBEDDING_API_KEY` / `MODEL` / `BASE_URL` | 仅 `EMBEDDING_PROVIDER=aliyun` 时使用（默认阿里百炼）|
 | `AI_TOKEN_LIMIT` | 每用户每日 token 上限（0 = 不限，默认 200000）|
 | `BETTER_AUTH_SECRET` | 会话签名密钥（`openssl rand -base64 32`）|
 | `BETTER_AUTH_URL` | 登录回调地址（部署时 = 公网访问地址，不带端口）|
@@ -223,14 +229,40 @@ npm run ws:dev     # WebSocket sidecar（:3001，聊天室 + AI 依赖它）
 ## 🐳 部署（Docker）
 
 ```bash
-# 一键部署（前端 + WebSocket + PostgreSQL + Nginx）
+# 一键部署（前端 + WebSocket + PostgreSQL + 向量服务 + Nginx）
 docker compose up -d --build
 ```
 
-- 需提供 AI 对话、Embedding、Better Auth、OSS 等环境变量（见上文表格）
+- 需提供 AI 对话、Better Auth、OSS 等环境变量（见上文表格）
 - `BETTER_AUTH_URL` 设置为服务器的公网地址（不含端口，走 Nginx 80）
 - 首次部署后需初始化数据库：`prisma db push` + `prisma db seed`
 - 生产环境注意：修改 `docker-compose.yml` 中 PostgreSQL 默认密码；容器内置 Python 用于 PDF / Word 文本提取
+
+### 知识库向量化（embedding 容器）
+
+知识库的「上传 → 切分 → 向量 → 入库 → 对话检索」由 `embedding` 容器提供向量，
+模型是 `BAAI/bge-small-zh-v1.5`（ONNX，512 维，中文优化），用 onnxruntime 在容器内推理：
+
+- 不需要任何 API key，不消耗外部额度，断网也能跑
+- 模型在镜像构建期下载并打包进镜像（默认走 `hf-mirror.com`，可用 `--build-arg HF_ENDPOINT=` 覆盖），
+  容器启动约 1 秒即可就绪，不依赖运行时网络
+- 没有 CUDA，纯 CPU 推理，单条约 20ms
+
+```bash
+docker compose logs -f embedding        # 看模型加载与推理日志
+docker compose exec embedding python -c \
+  "import urllib.request;print(urllib.request.urlopen('http://127.0.0.1:8765/health').read().decode())"
+```
+
+如果想改用云端向量模型（例如阿里云百炼 `text-embedding-v4`，1024 维）：
+
+```bash
+EMBEDDING_PROVIDER=aliyun
+EMBEDDING_API_KEY=sk-xxx
+```
+
+> ⚠️ 两种来源维度不同（512 vs 1024）。切换后必须清空 `documentchunk` 重新上传，
+> 否则新旧向量维度不一致，余弦相似度恒为 0，检索会「不报错但什么都搜不到」。
 
 ## ❓ 常见问题
 
@@ -245,6 +277,13 @@ docker compose up -d --build
 
 **知识库上传 PDF / Word 报"文本提取失败"？**
 容器内置了 Python + PyPDF2 + python-docx，确认部署的镜像包含这些依赖。
+
+**知识库上传成功，但对话里搜不到内容？**
+按顺序查三件事：
+1. `docker compose ps embedding` 是否 healthy —— 模型没加载完时上传会明确报错，不会静默成功；
+2. `docker compose logs embedding` 是否出现 `dim=512`：
+3. 如果换过 `EMBEDDING_PROVIDER`，旧向量的维度与新模型不一致（512 vs 1024），
+   余弦相似度会恒为 0。清空 `documentchunk` 后重新上传即可。
 
 ## 🗺 路线图
 

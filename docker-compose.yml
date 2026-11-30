@@ -23,6 +23,41 @@ services:
     networks:
       - app-network
 
+  # ============================================================
+  # 本地向量化服务（知识库 RAG 的 embedding 环节）
+  # DeepSeek 没有 /v1/embeddings，百炼 key 也不一定有效，
+  # 这个容器让「上传 → 切分 → 向量 → 入库 → 检索」整条链路不依赖任何外部 key。
+  # ============================================================
+  embedding:
+    build:
+      context: .
+      dockerfile: Dockerfile.embedding
+      args:
+        HF_ENDPOINT: ${HF_ENDPOINT:-https://hf-mirror.com}
+    image: summer-checkin-embedding:latest
+    container_name: summer-checkin-embedding
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      PORT: "8765"
+    healthcheck:
+      # 用 python 而非 curl：slim 镜像没有 curl。
+      # /health 在模型加载完成前返回 503（urlopen 会抛异常），正是我们要的语义：
+      # 「进程活着」不等于「能出向量」，app 不该在加载中途接上传流量。
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/health', timeout=5)",
+        ]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+    networks:
+      - app-network
+
   app:
     # 补上 build 段：原文件只有 image 没有 build，
     # `docker compose up -d --build` 会去远端拉 summer-checkin-app:latest 并失败。
@@ -36,6 +71,9 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      embedding:
+        # 等模型真正加载完（health 通过）再起 app，避免首个上传请求打到未就绪的服务
+        condition: service_healthy
     environment:
       NODE_ENV: production
       # 关键：容器默认 UTC，而代码里大量使用 startOfDay / setHours(0,0,0,0) / getDay()
@@ -48,9 +86,13 @@ services:
       # DeepSeek（当前唯一实测可用的 provider）；不配则模型池自动跳过其模型
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com/v1}
-      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY}
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-v2}
       EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-https://dashscope.aliyuncs.com/compatible-mode}
+      # 向量化来源：local（默认，走 embedding 容器）| aliyun（走百炼，需有效 key）
+      # 两者维度不同，切换后必须清空 documentchunk 重新入库，否则检索全 0 分
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-local}
+      LOCAL_EMBEDDING_BASE_URL: ${LOCAL_EMBEDDING_BASE_URL:-http://embedding:8765/v1}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
       # 额外允许的访问来源（逗号分隔），用于局域网 IP / 临时域名访问

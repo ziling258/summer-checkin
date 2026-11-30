@@ -42,6 +42,27 @@ export async function processKnowledgeText(opts: ProcessOptions) {
   const embeddings = await embedTexts(chunks);
   console.log(`[Knowledge] Embedding 完成: ${embeddings.length} 个向量`);
 
+  // 2.1 维度校验：宁可在入口失败，也不要写入一批无法检索的向量。
+  //     曾出现过 SDK 把 base64 当浮点数组解析，写入 128 个全 0 值的脏向量——
+  //     上传返回 success，但检索永远 0 分，只有翻数据库才能发现。
+  const dim = embeddings[0]?.length ?? 0;
+  if (dim === 0) {
+    throw new Error("向量化失败：模型返回空向量，请检查 embedding 服务日志");
+  }
+  const badIndex = embeddings.findIndex(
+    (e) => !Array.isArray(e) || e.length !== dim
+  );
+  if (badIndex !== -1) {
+    throw new Error(
+      `向量维度不一致（第 ${badIndex} 条为 ${embeddings[badIndex]?.length ?? 0}，期望 ${dim}），已中止入库`
+    );
+  }
+  const allZero = embeddings.every((e) => e.every((v) => v === 0));
+  if (allZero) {
+    throw new Error("向量全部为 0，embedding 服务返回异常，已中止入库");
+  }
+  console.log(`[Knowledge] 向量维度校验通过: dim=${dim}`);
+
   // 3. 写库 — 用 raw SQL（embedding 是 Unsupported 字段，Prisma 无法生成 create 方法）
   await prisma.$transaction(
     chunks.map((content, i) =>
