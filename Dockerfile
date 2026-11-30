@@ -43,7 +43,9 @@ ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 
 # 知识库 PDF/Word 文本提取需要 Python（route.ts 调 python scripts/extract_*.py）
-RUN apk add --no-cache python3 py3-pip && \
+# tzdata 必须装：alpine 默认不带时区数据库，只设 TZ=Asia/Shanghai 会被忽略、回退到 UTC，
+# 导致 startOfDay / setHours(0,0,0,0) / getDay() 全部按 UTC 切日，偏移 8 小时
+RUN apk add --no-cache python3 py3-pip tzdata && \
     pip3 install --break-system-packages --no-cache-dir PyPDF2 python-docx && \
     ln -sf /usr/bin/python3 /usr/bin/python
 

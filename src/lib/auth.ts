@@ -32,10 +32,17 @@ export const auth = betterAuth({
     },
   },
   trustedOrigins: [
+    "http://localhost",
+    "http://127.0.0.1",
     "http://localhost:3000",
     "http://localhost:3001",
     "http://localhost:3002",
     // 生产环境: 通过环境变量动态注入
     process.env.BETTER_AUTH_URL ?? "",
+    // 局域网/临时域名入口（Nginx 80）：逗号分隔，例如 http://192.168.1.10,http://foo.example.com
+    ...(process.env.BETTER_AUTH_TRUSTED_ORIGINS ?? "")
+      .split(",")
+      .map((origin) => origin.trim())
+      .filter(Boolean),
   ].filter(Boolean),
 });

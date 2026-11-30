@@ -24,6 +24,11 @@ services:
       - app-network
 
   app:
+    # 补上 build 段：原文件只有 image 没有 build，
+    # `docker compose up -d --build` 会去远端拉 summer-checkin-app:latest 并失败。
+    build:
+      context: .
+      dockerfile: Dockerfile
     image: summer-checkin-app:latest
     container_name: summer-checkin-app
     restart: unless-stopped
@@ -33,6 +38,9 @@ services:
         condition: service_healthy
     environment:
       NODE_ENV: production
+      # 关键：容器默认 UTC，而代码里大量使用 startOfDay / setHours(0,0,0,0) / getDay()
+      # 按服务器本地时区切日。不设 TZ 会让打卡归属、每日额度重置、周报星期判断整体偏移 8 小时。
+      TZ: Asia/Shanghai
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-summer_checkin_dev}@postgres:5432/summer_checkin
       DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY}
       DASHSCOPE_MODEL: ${DASHSCOPE_MODEL:-agnes-2.5-flash}
@@ -42,12 +50,16 @@ services:
       EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-https://dashscope.aliyuncs.com/compatible-mode}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
+      # 额外允许的访问来源（逗号分隔），用于局域网 IP / 临时域名访问
+      BETTER_AUTH_TRUSTED_ORIGINS: ${BETTER_AUTH_TRUSTED_ORIGINS:-}
       NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: ${NEXT_SERVER_ACTIONS_ENCRYPTION_KEY}
       OSS_ACCESS_KEY_ID: ${OSS_ACCESS_KEY_ID}
       OSS_ACCESS_KEY_SECRET: ${OSS_ACCESS_KEY_SECRET}
       OSS_BUCKET: ${OSS_BUCKET}
       OSS_REGION: ${OSS_REGION}
       OSS_PUBLIC_BASE_URL: ${OSS_PUBLIC_BASE_URL}
+      # 定时 Agent 接口的 Bearer 鉴权；未注入时该接口会直接 503 拒绝（默认拒绝）
+      CRON_SECRET: ${CRON_SECRET:-}
       HOSTNAME: "0.0.0.0"
       AI_TOKEN_LIMIT: ${AI_TOKEN_LIMIT:-200000}
     volumes:
