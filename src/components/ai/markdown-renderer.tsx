@@ -7,6 +7,7 @@ import remarkMath from "remark-math";
 import remarkFootnotes from "remark-footnotes";
 import remarkDeflist from "remark-deflist";
 import rehypeRaw from "rehype-raw";
+import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import rehypeHighlight from "rehype-highlight";
 import rehypeKatex from "rehype-katex";
 import { CheckSquare, Square } from "@phosphor-icons/react";
@@ -15,6 +16,37 @@ import type { Pluggable } from "unified";
 interface Props {
   content: string;
 }
+
+/**
+ * Markdown 消毒白名单。
+ *
+ * 背景：rehype-raw 会把 Markdown 里的原始 HTML 解析成真实节点直接渲染，
+ * 若不过滤，任何能写内容的地方（聊天室消息、AI 回答、计划文档、工作室）
+ * 都可以注入 <img src=x onerror=...> 造成存储型 XSS —— 聊天室是全局单房间，
+ * 一条消息即可打到所有在线用户。
+ *
+ * 在 defaultSchema（对齐 GitHub 的白名单）基础上，只补项目文档里明确要支持的标签。
+ * 刻意不放行 style 与任何 on* 事件属性。
+ */
+const markdownSanitizeSchema: typeof defaultSchema = {
+  ...defaultSchema,
+  tagNames: [
+    ...(defaultSchema.tagNames ?? []),
+    "mark",
+    "u",
+    "details",
+    "summary",
+  ],
+  attributes: {
+    ...defaultSchema.attributes,
+    // 折叠块需要 open 才能默认展开
+    details: ["open"],
+    // 行内 HTML 的类名保留（主题样式依赖），但不放行 style
+    span: ["className"],
+    mark: [],
+    u: [],
+  },
+};
 
 /**
  * 完整 Markdown 渲染器（适用于阅读面板和 AI 回答）
@@ -56,9 +88,13 @@ export const MarkdownRenderer = memo(function MarkdownRenderer({ content }: Prop
           remarkDeflist,
           remarkGfm,
         ]}
-        // 先解析原生 HTML，再让 KaTeX 接管 math 节点，避免两者互相覆盖。
+        // 顺序关键（不要调换）：
+        // 1) rehypeRaw 先把原始 HTML 解析成节点
+        // 2) rehypeSanitize 立刻清洗这些节点，剥掉 on* 事件与危险属性
+        // 3) KaTeX / highlight 放在清洗之后，它们生成的 class 与内联样式才不会被误删
         rehypePlugins={[
           rehypeRaw,
+          [rehypeSanitize, markdownSanitizeSchema],
           [rehypeKatex, { throwOnError: false }],
           rehypeHighlight,
         ]}

@@ -9,6 +9,15 @@ import { getAuthUser } from "@/lib/auth-utils";
 import { prisma } from "@/lib/prisma";
 import { processKnowledgeText } from "@/lib/knowledge-upload";
 
+/**
+ * 单文件上传上限 10MB。
+ * request.formData() 会把整个 body 解析进内存，PDF/DOCX 还要再交给 Python 子进程解析，
+ * 没有上限时一个大文件（或 zip 炸弹式的 DOCX）就能把容器打到 OOM。
+ */
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+/** multipart 边界与表单字段额外开销，留 64KB 余量 */
+const MULTIPART_OVERHEAD = 64 * 1024;
+
 // ---- GET: 列出用户文档 ----
 export async function GET() {
   const user = await getAuthUser();
@@ -53,6 +62,18 @@ export async function POST(request: NextRequest) {
   const user = await getAuthUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  // 先看声明的长度，能在读 body 之前就挡掉（formData 会一次性把 body 读进内存）
+  const declaredLength = Number(request.headers.get("content-length") ?? 0);
+  if (
+    Number.isFinite(declaredLength) &&
+    declaredLength > MAX_UPLOAD_BYTES + MULTIPART_OVERHEAD
+  ) {
+    return NextResponse.json(
+      { error: "文件过大，单个文件上限 10MB" },
+      { status: 413 }
+    );
+  }
+
   const contentType = request.headers.get("content-type") ?? "";
 
   // ── 文件上传 ──
@@ -61,6 +82,16 @@ export async function POST(request: NextRequest) {
     const file = formData.get("file") as File | null;
     if (!file) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
+    }
+
+    // 兜底：客户端可以不发 Content-Length（chunked），必须再按实际大小校验一次
+    if (file.size > MAX_UPLOAD_BYTES) {
+      return NextResponse.json(
+        {
+          error: `文件过大（${(file.size / 1024 / 1024).toFixed(1)}MB），单个文件上限 10MB`,
+        },
+        { status: 413 }
+      );
     }
 
     const fileName = file.name;
