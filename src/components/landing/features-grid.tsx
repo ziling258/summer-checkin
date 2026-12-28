@@ -101,7 +101,7 @@ export function FeaturesGrid() {
               <div className="mt-10 flex items-center justify-between border-t border-white/10 pt-6">
                 <div className="flex items-center gap-3">
                   <ClockCountdown className="size-7 text-primary" weight="duotone" />
-                  <div><p className="text-lg font-semibold">25:00</p><p className="text-[11px] text-white/36">森林专注室</p></div>
+                  <div><p className="text-lg font-semibold">25:00</p><p className="text-[11px] text-white/36">四季自习室</p></div>
                 </div>
                 <button className="h-9 bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/80">开始专注</button>
               </div>
@@ -128,7 +128,7 @@ export function FeaturesGrid() {
           </div>
         </motion.div>
 
-        <div id="features" className="mt-10 grid gap-px border-y border-white/10 bg-white/10 sm:grid-cols-3">
+        <div className="mt-10 grid gap-px border-y border-white/10 bg-white/10 sm:grid-cols-3">
           {loopItems.map(({ icon: Icon, title, copy }) => (
             <div key={title} className="flex items-start gap-4 bg-background px-5 py-6 sm:px-7">
               <Icon className="size-6 shrink-0 text-primary" weight="duotone" />

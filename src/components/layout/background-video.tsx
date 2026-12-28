@@ -1,29 +1,24 @@
 "use client";
 
-import { useScene, type SceneType } from "@/context/scene-context";
+import { useEffect, useRef } from "react";
+import { useScene } from "@/context/scene-context";
+import { animateSeason } from "./season-motion";
 
-/** 场景 → 背景图 URL（WebP，每张 ~80–130KB；原 PNG 每张 2MB+） */
-const SCENE_BG: Record<SceneType, string> = {
-  rain: "url('/rain.webp')",
-  snow: "url('/snow.webp')",
-  cloud: "url('/cloud.webp')",
-};
-
-/**
- * 全局场景背景。
- * 只渲染「当前场景」那一张 —— 以前是雨/雪/云三张全挂 DOM，
- * 首屏白下载 6MB+ 图片。切换场景时用 key 重挂 + 700ms 淡入保留过渡手感
- * （prefers-reduced-motion 下动画会被全局规则压到 0.01ms）。
- */
 export function BackgroundVideo() {
-  const { scene } = useScene();
+  const { scene, copy, motion } = useScene();
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    if (motion && canvas.current) return animateSeason(canvas.current, scene);
+  }, [motion, scene]);
 
   return (
-    <div
-      key={scene}
-      className="bg-video bg-cover bg-center bg-no-repeat animate-[bg-fade-in_700ms_ease]"
-      style={{ backgroundImage: SCENE_BG[scene] }}
-      aria-hidden="true"
-    />
+    <div aria-hidden="true" className="bg-video overflow-hidden">
+      <div
+        key={scene}
+        className="season-view absolute -inset-[2%] bg-cover bg-center motion-safe:animate-[bg-fade-in_700ms_ease]"
+        style={{ backgroundImage: `url("${copy.image}")` }}
+      />
+      {motion && <canvas ref={canvas} className="absolute inset-0 size-full" />}
+    </div>
   );
 }

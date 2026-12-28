@@ -24,14 +24,14 @@ const docOutline = [
 
 export function StudioShowcase() {
   return (
-    <section className="relative bg-background/60 px-4 py-20 text-white md:px-8 md:py-28">
+    <section className="relative overflow-x-clip bg-background/60 px-4 py-20 text-white md:px-8 md:py-28">
       {/* 向下滚动提示（贴右居中，纯视觉） */}
       <div className="pointer-events-none absolute right-1 top-1/2 z-20 hidden -translate-y-1/2 flex-col items-center gap-2 text-[11px] font-medium text-white/30 sm:text-xs md:right-2 md:flex">
         <span className="[writing-mode:vertical-rl] tracking-widest">向下滚动</span>
         <CaretDown className="size-3.5 animate-bounce" />
       </div>
       <div className="mx-auto max-w-7xl">
-        <div className="grid gap-10 lg:grid-cols-[1fr_1fr] lg:items-center">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:items-center">
           
           <motion.div
             initial={{ opacity: 0, x: -24 }}
@@ -89,8 +89,8 @@ export function StudioShowcase() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-[140px_1fr]">
-                <aside className="border-r border-white/8 p-3">
+              <div className="grid grid-cols-1 sm:grid-cols-[140px_minmax(0,1fr)]">
+                <aside className="hidden border-r border-white/8 p-3 sm:block">
                   <p className="mb-2 text-[10px] font-medium uppercase tracking-wider text-white/30">目录</p>
                   <div className="space-y-1.5">
                     {docOutline.map((item, i) => (
@@ -123,7 +123,7 @@ export function StudioShowcase() {
                       <Code className="size-3" />
                       JavaScript
                     </div>
-                    <pre className="mt-1.5 text-[10px] leading-4 text-white/60">
+                    <pre className="mt-1.5 overflow-x-auto text-[10px] leading-4 text-white/60">
                       {"function diff(oldNode, newNode) {\n  // 深度遍历 + key 复用\n  if (oldNode.type === newNode.type) {\n    updateProps(oldNode, newNode);\n  }\n}"}
                     </pre>
                   </div>

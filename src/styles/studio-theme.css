@@ -1,11 +1,11 @@
 /* ================================================================
-   Studio / MarkdownEditor 主题（与全局 Scene 解耦，编辑器独立三套配色）
+   Studio / MarkdownEditor 主题（与全局 Scene 解耦，编辑器独立四季配色）
    注入入口：globals.css 顶部 @import
    作用域限定在 .studio-root 与 .studio-theme-{dark|light|khaki}
    ================================================================ */
 
 /* ── 根容器（状态注入层） ──
-   background-color 使用纯黑兜底：与 SSR 阶段、三个场景主题（深夜雨/雪日/暖云）底色几乎一致，
+   background-color 使用纯黑兜底：与 SSR 阶段、四季场景底色几乎一致，
    保证 SSR HTML → 客户端 hydration → route切换 loading fallback 三层过渡完全不可感知 */
 .studio-root {
   position: relative;
@@ -13,36 +13,6 @@
   overflow: hidden;
   background-color: #050505;
   transition: background-color 300ms ease, color 300ms ease;
-}
-
-/* 背景图层：单张图淡入淡出，背景从 --studio-bg-url 读
-   background-color 纯黑兜底：防止 --studio-bg-url 未就绪（SSR 首帧/切换瞬间）时透出下方全局场景视频 */
-.studio-root>.studio-bg-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background-color: #050505;
-  background-image: var(--studio-bg-url);
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  filter: saturate(0.95);
-  transition: opacity 700ms ease, background-image 700ms ease, filter 300ms ease;
-}
-
-/* 背景图层（rain.webp 等）：与 .studio-bg-layer 同位，z-0
-   background-color 纯黑兜底：防止首帧/未加载时透出下方全局背景 */
-.studio-root>.studio-bg-video {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  pointer-events: none;
-  background-color: #050505;
-  filter: saturate(0.95);
-  transition: opacity 700ms ease, filter 300ms ease;
 }
 
 /* 面板遮罩层：在背景图上统一叠加一层"色板 base × alpha"，确保文字可读 */
@@ -250,32 +220,32 @@
   background: #a89878;
 }
 
-/* dark-rain 专属滚动条：柔和淡绿滑块 */
-.studio-root[data-preset="dark-rain"],
-.studio-root[data-preset="dark-rain"] * {
+/* summer 专属滚动条：柔和淡绿滑块 */
+.studio-root[data-preset="summer"],
+.studio-root[data-preset="summer"] * {
   scrollbar-width: thin;
   scrollbar-color: rgba(184, 220, 192, 0.35) transparent;
 }
 
-.studio-root[data-preset="dark-rain"]::-webkit-scrollbar,
-.studio-root[data-preset="dark-rain"] *::-webkit-scrollbar {
+.studio-root[data-preset="summer"]::-webkit-scrollbar,
+.studio-root[data-preset="summer"] *::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
-.studio-root[data-preset="dark-rain"]::-webkit-scrollbar-track,
-.studio-root[data-preset="dark-rain"] *::-webkit-scrollbar-track {
+.studio-root[data-preset="summer"]::-webkit-scrollbar-track,
+.studio-root[data-preset="summer"] *::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.studio-root[data-preset="dark-rain"]::-webkit-scrollbar-thumb,
-.studio-root[data-preset="dark-rain"] *::-webkit-scrollbar-thumb {
+.studio-root[data-preset="summer"]::-webkit-scrollbar-thumb,
+.studio-root[data-preset="summer"] *::-webkit-scrollbar-thumb {
   background: rgba(184, 220, 192, 0.35);
   border-radius: 4px;
 }
 
-.studio-root[data-preset="dark-rain"]::-webkit-scrollbar-thumb:hover,
-.studio-root[data-preset="dark-rain"] *::-webkit-scrollbar-thumb:hover {
+.studio-root[data-preset="summer"]::-webkit-scrollbar-thumb:hover,
+.studio-root[data-preset="summer"] *::-webkit-scrollbar-thumb:hover {
   background: rgba(184, 220, 192, 0.55);
 }
 
@@ -284,8 +254,8 @@
    每个套餐自带完整色系，不受全局 data-scene 影响
    ════════════════════════════════════════════════════════════════ */
 
-/* 1. 雨林：柔和淡绿文字（纯黑底 + 柔和奶绿文字，带雨景视频） */
-.studio-root[data-preset="dark-rain"] {
+/* 1. 夏日：柔和淡绿文字（纯黑底 + 柔和奶绿文字，带雨景视频） */
+.studio-root[data-preset="summer"] {
   /* shadcn UI 变量 → 所有 Tailwind 类自动跟随 */
   --primary: #e0f59a;
   --primary-foreground: #2a3810;
@@ -321,7 +291,7 @@
   --studio-hr: rgba(184, 220, 192, 0.1);
   --studio-th-bg: rgba(184, 220, 192, 0.05);
   --studio-border: rgba(184, 220, 192, 0.1);
-  /* hljs：黑底雨林绿，色差拉大（关键字鲜亮、注释暗、字符串奶黄、数字纯白） */
+  /* hljs：黑底夏日绿，色差拉大（关键字鲜亮、注释暗、字符串奶黄、数字纯白） */
   --hljs-comment: #4f6b55;
   --hljs-keyword: #e0f59a;
   --hljs-string: #e8f5c0;
@@ -331,8 +301,8 @@
   --hljs-class: #f0f8e0;
 }
 
-/* 2. 雪日：淡白蓝系（黑底 + 淡白蓝按钮 + 淡白蓝文字，带雪景背景） */
-.studio-root[data-preset="light-snow"] {
+/* 2. 冬日：淡白蓝系（黑底 + 淡白蓝按钮 + 淡白蓝文字，带雪景背景） */
+.studio-root[data-preset="winter"] {
   --primary: #c8d8e8;
   --primary-foreground: #0c1a28;
   --foreground: #d8e4f0;
@@ -376,8 +346,8 @@
   --hljs-class: #b8d0b0;
 }
 
-/* 3. 暖云：黑底 + 暖卡其色调（#e0d4b8 系） */
-.studio-root[data-preset="khaki-cloud"] {
+/* 3. 秋日：黑底 + 暖卡其色调（#e0d4b8 系） */
+.studio-root:is([data-preset="autumn"],[data-preset="spring"]) {
   --primary: #e0d4b8;
   --primary-foreground: #1a1408;
   --foreground: #f0ece2;
@@ -711,8 +681,8 @@
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
-/* 雨林主题：代码块容器外框 + 阴影更明显，避免和黑雨景背景融在一起 */
-.studio-root[data-preset="dark-rain"].studio-root.studio-root .markdown-body pre.code-block {
+/* 夏日主题：代码块容器外框 + 阴影更明显，避免和黑雨景背景融在一起 */
+.studio-root[data-preset="summer"].studio-root.studio-root .markdown-body pre.code-block {
   background-color: #060606 !important;
   border: 1px solid rgba(224, 245, 154, 0.18) !important;
   box-shadow: 0 0 0 1px rgba(184, 220, 192, 0.06), 0 4px 14px rgba(0, 0, 0, 0.5),
@@ -794,8 +764,8 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--studio-opacity-fill, var(--studio-heading)) 22%, transparent);
 }
 
-/* 暖云：包裹式胶囊滑条，填充撑满全高 30px，与下拉按钮高度对齐 */
-.studio-root[data-preset="khaki-cloud"] .studio-opacity-range {
+/* 秋日：包裹式胶囊滑条，填充撑满全高 30px，与下拉按钮高度对齐 */
+.studio-root:is([data-preset="autumn"],[data-preset="spring"]) .studio-opacity-range {
   --studio-opacity-fill: #e0d4b8;
   --studio-opacity-thumb: #ffffff;
   width: 116px;
@@ -820,14 +790,14 @@
     0 3px 10px rgba(8, 7, 5, 0.24);
 }
 
-.studio-root[data-preset="khaki-cloud"] .studio-opacity-range:hover {
+.studio-root:is([data-preset="autumn"],[data-preset="spring"]) .studio-opacity-range:hover {
   box-shadow:
     inset 0 1px 0 rgba(255, 250, 235, 0.1),
     inset 0 -1px 0 rgba(0, 0, 0, 0.15),
     0 3px 10px rgba(8, 7, 5, 0.24);
 }
 
-.studio-root[data-preset="khaki-cloud"] .studio-opacity-range:focus-visible {
+.studio-root:is([data-preset="autumn"],[data-preset="spring"]) .studio-opacity-range:focus-visible {
   box-shadow:
     0 0 0 3px rgba(234, 217, 180, 0.22),
     inset 0 1px 0 rgba(255, 250, 235, 0.08),
@@ -836,14 +806,14 @@
 }
 
 /* Webkit：track 透明不可见，可见填充完全由 input 的 background 渐变承担 */
-.studio-root[data-preset="khaki-cloud"] .studio-opacity-range::-webkit-slider-runnable-track {
+.studio-root:is([data-preset="autumn"],[data-preset="spring"]) .studio-opacity-range::-webkit-slider-runnable-track {
   height: 30px;
   border-radius: 999px;
   background: transparent;
 }
 
 /* thumb 尺寸 20px，通过 margin-top: 5px 使其在 30px 高的胶囊中垂直居中 */
-.studio-root[data-preset="khaki-cloud"] .studio-opacity-range::-webkit-slider-thumb {
+.studio-root:is([data-preset="autumn"],[data-preset="spring"]) .studio-opacity-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 20px;
@@ -859,7 +829,7 @@
   transition: transform 140ms ease, box-shadow 140ms ease;
 }
 
-.studio-root[data-preset="khaki-cloud"] .studio-opacity-range::-webkit-slider-thumb:hover {
+.studio-root:is([data-preset="autumn"],[data-preset="spring"]) .studio-opacity-range::-webkit-slider-thumb:hover {
   transform: scale(1.15);
   box-shadow:
     0 3px 9px rgba(0, 0, 0, 0.5),
@@ -868,7 +838,7 @@
 }
 
 /* Firefox */
-.studio-root[data-preset="khaki-cloud"] .studio-opacity-range::-moz-range-track {
+.studio-root:is([data-preset="autumn"],[data-preset="spring"]) .studio-opacity-range::-moz-range-track {
   height: 30px;
   border-radius: 999px;
   background: transparent;
@@ -876,13 +846,13 @@
 }
 
 /* Firefox 原生支持上下两段填充色，再覆盖一层保证一致 */
-.studio-root[data-preset="khaki-cloud"] .studio-opacity-range::-moz-range-progress {
+.studio-root:is([data-preset="autumn"],[data-preset="spring"]) .studio-opacity-range::-moz-range-progress {
   height: 30px;
   border-radius: 999px 0 0 999px;
   background: var(--studio-opacity-fill);
 }
 
-.studio-root[data-preset="khaki-cloud"] .studio-opacity-range::-moz-range-thumb {
+.studio-root:is([data-preset="autumn"],[data-preset="spring"]) .studio-opacity-range::-moz-range-thumb {
   width: 20px;
   height: 20px;
   border-radius: 999px;
@@ -894,7 +864,7 @@
   cursor: pointer;
 }
 
-.studio-root[data-preset="khaki-cloud"] .studio-opacity-range::-moz-range-thumb:hover {
+.studio-root:is([data-preset="autumn"],[data-preset="spring"]) .studio-opacity-range::-moz-range-thumb:hover {
   transform: scale(1.15);
 }
 
@@ -1083,7 +1053,7 @@
   background-color: var(--studio-text) !important;
 }
 
-/* ── 补充：强/强调字色（深色/雪日里避免默认继承有问题） ── */
+/* ── 补充：强/强调字色（深色/冬日里避免默认继承有问题） ── */
 .studio-root .markdown-body strong {
   color: var(--studio-heading);
   font-weight: 700;
@@ -1145,9 +1115,9 @@
   color: rgba(0, 0, 0, 0.5);
 }
 
-/* ── 雪日模式下 AI + 用户气泡：深色雪域蓝底 + 淡白蓝字 + 阴影边框 ── */
-.studio-root[data-preset="light-snow"] [data-role="ai"],
-.studio-root[data-preset="light-snow"] [data-role="user"] {
+/* ── 冬日模式下 AI + 用户气泡：深色雪域蓝底 + 淡白蓝字 + 阴影边框 ── */
+.studio-root[data-preset="winter"] [data-role="ai"],
+.studio-root[data-preset="winter"] [data-role="user"] {
   background-color: rgba(12, 26, 40, 0.72);
   color: #d8e4f0;
   border: none;
@@ -1155,21 +1125,21 @@
   box-shadow: 0 0 0 1px rgba(200, 216, 232, 0.08), 0 4px 14px rgba(0, 0, 0, 0.35);
 }
 
-.studio-root[data-preset="light-snow"] [data-role="user"] .text-primary-foreground,
-.studio-root[data-preset="light-snow"] [data-role="ai"] .text-primary-foreground {
+.studio-root[data-preset="winter"] [data-role="user"] .text-primary-foreground,
+.studio-root[data-preset="winter"] [data-role="ai"] .text-primary-foreground {
   color: #d8e4f0;
 }
 
-.studio-root[data-preset="light-snow"] [data-role="user"] .text-primary-foreground\/70,
-.studio-root[data-preset="light-snow"] [data-role="user"] .text-primary-foreground\/60,
-.studio-root[data-preset="light-snow"] [data-role="ai"] .text-primary-foreground\/70,
-.studio-root[data-preset="light-snow"] [data-role="ai"] .text-primary-foreground\/60 {
+.studio-root[data-preset="winter"] [data-role="user"] .text-primary-foreground\/70,
+.studio-root[data-preset="winter"] [data-role="user"] .text-primary-foreground\/60,
+.studio-root[data-preset="winter"] [data-role="ai"] .text-primary-foreground\/70,
+.studio-root[data-preset="winter"] [data-role="ai"] .text-primary-foreground\/60 {
   color: rgba(200, 216, 232, 0.6);
 }
 
-/* ── 雨林模式下 AI + 用户气泡：浅黑 50% 毛玻璃（更透）+ 柔和淡绿字 + 淡绿细阴影边框 ── */
-.studio-root[data-preset="dark-rain"] [data-role="ai"],
-.studio-root[data-preset="dark-rain"] [data-role="user"] {
+/* ── 夏日模式下 AI + 用户气泡：浅黑 50% 毛玻璃（更透）+ 柔和淡绿字 + 淡绿细阴影边框 ── */
+.studio-root[data-preset="summer"] [data-role="ai"],
+.studio-root[data-preset="summer"] [data-role="user"] {
   background-color: rgba(0, 0, 0, 0.5);
   color: #cfe6cf;
   border: none;
@@ -1179,17 +1149,17 @@
     inset 0 0 0 1px rgba(255, 255, 255, 0.03);
 }
 
-.studio-root[data-preset="dark-rain"] [data-role="user"] .text-primary-foreground,
-.studio-root[data-preset="dark-rain"] [data-role="ai"] .text-primary-foreground,
-.studio-root[data-preset="dark-rain"] [data-role="ai"] p,
-.studio-root[data-preset="dark-rain"] [data-role="ai"] .markdown-body {
+.studio-root[data-preset="summer"] [data-role="user"] .text-primary-foreground,
+.studio-root[data-preset="summer"] [data-role="ai"] .text-primary-foreground,
+.studio-root[data-preset="summer"] [data-role="ai"] p,
+.studio-root[data-preset="summer"] [data-role="ai"] .markdown-body {
   color: #cfe6cf;
 }
 
-.studio-root[data-preset="dark-rain"] [data-role="user"] .text-primary-foreground\/70,
-.studio-root[data-preset="dark-rain"] [data-role="user"] .text-primary-foreground\/60,
-.studio-root[data-preset="dark-rain"] [data-role="ai"] .text-primary-foreground\/70,
-.studio-root[data-preset="dark-rain"] [data-role="ai"] .text-primary-foreground\/60 {
+.studio-root[data-preset="summer"] [data-role="user"] .text-primary-foreground\/70,
+.studio-root[data-preset="summer"] [data-role="user"] .text-primary-foreground\/60,
+.studio-root[data-preset="summer"] [data-role="ai"] .text-primary-foreground\/70,
+.studio-root[data-preset="summer"] [data-role="ai"] .text-primary-foreground\/60 {
   color: rgba(184, 220, 192, 0.6);
 }
 
@@ -1235,34 +1205,42 @@
   color: rgba(58, 106, 74, 0.5);
 }
 
-/* ── 暖云（黑底暖卡其）模式下 AI + 用户气泡：AI 深底 + 用户暖卡其底 + 阴影区分 ── */
-.studio-root[data-preset="khaki-cloud"] [data-role="ai"],
-.studio-root[data-preset="khaki-cloud"] [data-role="user"] {
+/* ── 秋日（黑底暖卡其）模式下 AI + 用户气泡：AI 深底 + 用户暖卡其底 + 阴影区分 ── */
+.studio-root:is([data-preset="autumn"],[data-preset="spring"]) [data-role="ai"],
+.studio-root:is([data-preset="autumn"],[data-preset="spring"]) [data-role="user"] {
   border: none;
 }
 
-.studio-root[data-preset="khaki-cloud"] [data-role="user"] {
+.studio-root:is([data-preset="autumn"],[data-preset="spring"]) [data-role="user"] {
   background-color: #e0d4b8;
   color: #1a1408;
   box-shadow: 0 0 0 1px rgba(224, 212, 184, 0.15), 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 
-.studio-root[data-preset="khaki-cloud"] [data-role="user"] .text-primary-foreground {
+.studio-root:is([data-preset="autumn"],[data-preset="spring"]) [data-role="user"] .text-primary-foreground {
   color: #1a1408;
 }
 
-.studio-root[data-preset="khaki-cloud"] [data-role="ai"] .text-primary-foreground,
-.studio-root[data-preset="khaki-cloud"] [data-role="ai"] p,
-.studio-root[data-preset="khaki-cloud"] [data-role="ai"] .markdown-body {
+.studio-root:is([data-preset="autumn"],[data-preset="spring"]) [data-role="ai"] .text-primary-foreground,
+.studio-root:is([data-preset="autumn"],[data-preset="spring"]) [data-role="ai"] p,
+.studio-root:is([data-preset="autumn"],[data-preset="spring"]) [data-role="ai"] .markdown-body {
   color: var(--studio-text);
 }
 
-.studio-root[data-preset="khaki-cloud"] [data-role="user"] .text-primary-foreground\/70,
-.studio-root[data-preset="khaki-cloud"] [data-role="user"] .text-primary-foreground\/60 {
+.studio-root:is([data-preset="autumn"],[data-preset="spring"]) [data-role="user"] .text-primary-foreground\/70,
+.studio-root:is([data-preset="autumn"],[data-preset="spring"]) [data-role="user"] .text-primary-foreground\/60 {
   color: rgba(26, 20, 8, 0.55);
 }
 
-.studio-root[data-preset="khaki-cloud"] [data-role="ai"] .text-primary-foreground\/70,
-.studio-root[data-preset="khaki-cloud"] [data-role="ai"] .text-primary-foreground\/60 {
+.studio-root:is([data-preset="autumn"],[data-preset="spring"]) [data-role="ai"] .text-primary-foreground\/70,
+.studio-root:is([data-preset="autumn"],[data-preset="spring"]) [data-role="ai"] .text-primary-foreground\/60 {
   color: rgba(224, 212, 184, 0.5);
+}
+/* 保持编辑器文字清晰，交互色沿用本季的色板。 */
+.studio-root:is([data-preset="spring"],[data-preset="summer"],[data-preset="autumn"],[data-preset="winter"]) {
+  --primary: var(--season-accent);
+  --primary-foreground: var(--season-ink);
+  --studio-base: rgb(var(--season-bg));
+  --studio-link: var(--primary);
+  --ring: var(--primary);
 }

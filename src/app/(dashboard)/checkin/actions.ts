@@ -34,11 +34,7 @@ export async function dailyCheckin(mood?: string, scene?: SceneType): Promise<Ac
       return { success: true, data: { created: false } };
     }
 
-    // 根据场景决定签到记录文案（没传或非法就兜底雨林，不阻塞正常签到）
-    const safeScene = scene ? asSceneType(scene) : null;
-    const visitRecordText = safeScene
-      ? getSceneCopy(safeScene).visitRecordText
-      : "到访雨林";
+    const visitRecordText = getSceneCopy(asSceneType(scene)).visitRecordText;
 
     // 两个标签页可能同时通过上面的检查。用主键约束保证每天只写一条手动签到，
     // 保留任务自动打卡自己的 ID，同一天仍可完成多个不同任务。

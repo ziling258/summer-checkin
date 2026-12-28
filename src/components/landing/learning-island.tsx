@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useMemo, useRef } from "react";
+import { useScene, type SceneType } from "@/context/scene-context";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { ContactShadows, OrbitControls } from "@react-three/drei";
 import { MathUtils, type Group } from "three";
@@ -24,7 +25,7 @@ type Tile = {
   unlockOrder: number;
 };
 
-type SceneType = "rain" | "snow" | "cloud";
+
 
 // ── 场景调色板接口（新增 sceneLight 双场色 + villageTop 收归） ──
 interface ScenePalette {
@@ -57,8 +58,8 @@ interface ScenePalette {
   sceneIntensity: number;
 }
 
-// ── 雨林调色板（原 PALETTE + 补 villageTop 与场景光） ──
-const PALETTE_RAIN: ScenePalette = {
+// ── 夏日调色板（原 PALETTE + 补 villageTop 与场景光） ──
+const PALETTE_SUMMER: ScenePalette = {
   treeTrunk: "#6b5a3e",
   treeCrown1: "#4d9e6a",
   treeCrown2: "#5ead78",
@@ -89,7 +90,7 @@ const PALETTE_RAIN: ScenePalette = {
 };
 
 // ── 雪景调色板（雪山 + 盖雪欧洲小镇，灰蓝 + 暖木屋） ──
-const PALETTE_SNOW: ScenePalette = {
+const PALETTE_WINTER: ScenePalette = {
   treeTrunk: "#7a6e62",
   treeCrown1: "#f4f8fb",
   treeCrown2: "#e4eaf0",
@@ -119,13 +120,13 @@ const PALETTE_SNOW: ScenePalette = {
   sceneIntensity: 1.22,
 };
 
-// ── 暖云调色板（欧洲小镇 + 云层山脉，米白 + 暖陶瓦） ──
-const PALETTE_CLOUD: ScenePalette = {
+// ── 秋日调色板 ──
+const PALETTE_AUTUMN: ScenePalette = {
   treeTrunk: "#8a7a62",
-  treeCrown1: "#faf4e4",
-  treeCrown2: "#f2e8cc",
-  treeCrown3: "#e8dcba",
-  treeCrown4: "#dcd0a6",
+  treeCrown1: "#fbb35b",
+  treeCrown2: "#da6533",
+  treeCrown3: "#bc4827",
+  treeCrown4: "#e78938",
   mountain1: "#8a9aaa",
   mountain2: "#a0aeb8",
   mountainSnow: "#fefcf4",
@@ -137,8 +138,8 @@ const PALETTE_CLOUD: ScenePalette = {
   pondFlower: "#f0dcd4",
   waterTop: "#9ab4c4",
   rockTop: "#e4dcc8",
-  mossTop: "#f0e8d2",
-  forestTop: "#d4dcb8",
+  mossTop: "#ecb767",
+  forestTop: "#c67e44",
   tileSide: "#3e3a2e",
   riverTop: "#a8c0d0",
   riverEmissive: "#2a2e34",
@@ -151,22 +152,22 @@ const PALETTE_CLOUD: ScenePalette = {
 };
 
 // ── Context：子组件（Tree / Fern / Rock / TileMesh 等）统一读 palette ──
-const PaletteContext = createContext<ScenePalette>(PALETTE_RAIN);
+const PaletteContext = createContext<ScenePalette>(PALETTE_SUMMER);
 function usePalette(): ScenePalette {
   return useContext(PaletteContext);
 }
 
-// ── DOM data-scene → palette ──
-function paletteForScene(scene: string | null | undefined): ScenePalette {
-  if (scene === "snow") return PALETTE_SNOW;
-  if (scene === "cloud") return PALETTE_CLOUD;
-  return PALETTE_RAIN;
-}
-function readSceneFromDOM(): SceneType {
-  if (typeof document === "undefined") return "rain";
-  const v = document.documentElement.dataset.scene as SceneType | undefined;
-  return v === "snow" || v === "cloud" ? v : "rain";
-}
+const PALETTES: Record<SceneType, ScenePalette> = {
+  spring: {
+    ...PALETTE_SUMMER,
+    treeCrown1: "#f0b2c2", treeCrown2: "#ffcfd8", treeCrown3: "#a8cc8a", treeCrown4: "#fff0de",
+    mossTop: "#a0c57b", forestTop: "#88bc80", pondFlower: "#ffacc1",
+    villageRoof: "#c7827b", sceneSky: "#ffe5e0", sceneGround: "#43313d",
+  },
+  summer: PALETTE_SUMMER,
+  autumn: PALETTE_AUTUMN,
+  winter: PALETTE_WINTER,
+};
 
 // ── 生成所有 tile ──
 const allTilesRaw: Array<{ x: number; z: number }> = [];
@@ -399,27 +400,6 @@ function TinyTree({ variant }: { variant: number }) {
   );
 }
 
-function TinyMountain({ variant }: { variant: number }) {
-  const palette = usePalette();
-  const h = 0.5 + (variant % 3) * 0.1;
-  return (
-    <group>
-      <mesh castShadow position={[0, h / 2, 0]} rotation={[0, variant * 0.42, 0]}>
-        <coneGeometry args={[0.22, h, 5]} />
-        <meshStandardMaterial color={palette.mountain1} flatShading roughness={1} />
-      </mesh>
-      <mesh castShadow position={[0.12, h * 0.34, 0.05]} rotation={[0, 0.5, 0]}>
-        <coneGeometry args={[0.13, h * 0.6, 5]} />
-        <meshStandardMaterial color={palette.mountain2} flatShading roughness={1} />
-      </mesh>
-      <mesh castShadow position={[-0.05, h - 0.05, 0]} rotation={[0, variant * 0.42, 0]}>
-        <coneGeometry args={[0.06, 0.12, 5]} />
-        <meshStandardMaterial color={palette.mountainSnow} flatShading roughness={0.95} />
-      </mesh>
-    </group>
-  );
-}
-
 function TinyFern({ variant }: { variant: number }) {
   const palette = usePalette();
   return (
@@ -461,7 +441,7 @@ function TinyHouse({ variant }: { variant: number }) {
   const roofColor = palette.villageRoof;
   const wallColor = palette.villageWall;
   return (
-    <group>
+    <group rotation={[0, (variant % 4) * Math.PI / 2, 0]}>
       {/* 屋体 — 使用场景色 */}
       <mesh castShadow position={[0, 0.1, 0]}>
         <boxGeometry args={[0.18, 0.2, 0.15]} />
@@ -731,23 +711,8 @@ export function LearningIsland({
 }: LearningIslandProps) {
   const unlockedCount = Math.min(totalTiles, INITIAL_TILES + totalCheckins * TILES_PER_CHECKIN);
 
-  // ── 场景 → PALETTE：自动跟随 html[data-scene] 切换 ──
-  const [palette, setPalette] = useState<ScenePalette>(() => paletteForScene(readSceneFromDOM()));
-
-  useEffect(() => {
-    if (typeof document === "undefined") return;
-    // 初始状态
-    setPalette(paletteForScene(document.documentElement.dataset.scene));
-    // 监听场景切换（用户在 selector 点雨林/雪景）
-    const observer = new MutationObserver(() => {
-      setPalette(paletteForScene(document.documentElement.dataset.scene));
-    });
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-scene"],
-    });
-    return () => observer.disconnect();
-  }, []);
+  const { scene } = useScene();
+  const palette = PALETTES[scene];
 
   return (
     <PaletteContext.Provider value={palette}>

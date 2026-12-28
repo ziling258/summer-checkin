@@ -4,11 +4,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { useRouter } from "next/navigation";
 import {
   ArrowCounterClockwise,
-  ArrowsInSimple,
-  ArrowsOutSimple,
   CaretLeft,
   ChatCircleText,
-  Check,
   CheckCircle,
   CaretDown,
   DotsSixVertical,
@@ -32,10 +29,10 @@ import { EditorPane, type EditorPaneHandle, type EditorPaneMode } from "./editor
 import { OutlinePanel } from "./outline-panel";
 import { AiChatPanel } from "./ai-chat-panel";
 import { extractHeadings } from "@/lib/studio/outline";
+import { SeasonGrid } from "@/components/island/scene-selector";
+import { AmbientSound } from "@/components/dashboard/ambient-sound";
 import { useStudioTheme, type StudioPreset } from "./use-studio-theme";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import AccordionGallery, { type GalleryItem } from "./accordion-gallery";
-import type { BgGalleryItem } from "./bg-accordion-gallery";
 import { driver, type DriveStep } from "driver.js";
 import "driver.js/dist/driver.css";
 import "@/styles/onboarding.css";
@@ -161,8 +158,6 @@ export function MarkdownStudio({
     opacity: studioOpacity,
     setOpacity: setStudioOpacity,
     rootStyle,
-    bgType,
-    bgSrc,
     hasBg,
     canAdjustOpacity,
     opacityMin,
@@ -185,7 +180,6 @@ export function MarkdownStudio({
   const [panelOrder, setPanelOrder] = useState<PanelKey[]>(
     aiEnabled ? ["outline", "editor", "ai"] : ["outline", "editor"]
   );
-  const [draggingKey, setDraggingKey] = useState<PanelKey | null>(null);
   const panelOrderRef = useRef(panelOrder);
   const panelElRefs = useRef<Partial<Record<PanelKey, HTMLElement | null>>>({});
   const firstRectsRef = useRef<Partial<Record<PanelKey, DOMRect | null>>>({});
@@ -194,7 +188,7 @@ export function MarkdownStudio({
   const [renameValue, setRenameValue] = useState(document.title);
   const [showAiUndo, setShowAiUndo] = useState(false);
   const [aiFlash, setAiFlash] = useState(false);
-  const [mobileTab, setMobileTab] = useState<"outline" | "doc" | "ai">(
+  const [selectedTab, setMobileTab] = useState<"outline" | "doc" | "ai">(
     autoFocusAi ? "ai" : "doc"
   );
   const [quote, setQuote] = useState<string | null>(null);
@@ -211,14 +205,7 @@ export function MarkdownStudio({
     onSaveRef.current = onSave;
   });
 
-  useEffect(() => {
-    if (!aiEnabled) {
-      setAiOpen(false);
-      setAiExpanded(false);
-      setPanelOrder((prev) => prev.filter((k) => k !== "ai"));
-      if (mobileTab === "ai") setMobileTab("doc");
-    }
-  }, [aiEnabled, mobileTab]);
+  const mobileTab = !aiEnabled && selectedTab === "ai" ? "doc" : selectedTab;
 
   // ── 文档工作台小指南：介绍工具栏/目录/AI 三栏与拖拽换位 ──
   // 独立于站外全站引导；进入自动播放一次，顶栏「小指南」可随时重看。
@@ -239,7 +226,7 @@ export function MarkdownStudio({
         popover: {
           title: "工具栏",
           description:
-            "返回、标题重命名、主题预设（雨林/雪日/暖云…）与透明度、以及 目录 / AI / 编辑模式 的开关都在这里。",
+            "返回、标题重命名、主题预设（春夏秋冬）与透明度、以及 目录 / AI / 编辑模式 的开关都在这里。",
           side: "bottom",
           align: "start",
           showProgress: true,
@@ -467,7 +454,6 @@ export function MarkdownStudio({
   // 三栏拖拽排序（pointer 事件，丝滑无卡顿）
   function startPanelDrag(e: ReactPointerEvent, key: PanelKey) {
     e.preventDefault();
-    setDraggingKey(key);
     let lastX = e.clientX;
     const onMove = (ev: PointerEvent) => {
       const dx = ev.clientX - lastX;
@@ -486,7 +472,6 @@ export function MarkdownStudio({
       setPanelOrder(next);
     };
     const onUp = () => {
-      setDraggingKey(null);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
     };
@@ -557,20 +542,6 @@ export function MarkdownStudio({
       className={`studio-root studio-theme-${studioTheme} relative flex h-full flex-col`}
       style={rootStyle}
     >
-      {/* 背景图层（z-0）：根据当前 preset 的 bgType/bgSrc 只显示对应那一张 */}
-      {bgType === "video" && bgSrc ? (
-        <video
-          className="studio-bg-video"
-          src={bgSrc}
-          autoPlay
-          loop
-          muted
-          playsInline
-          aria-hidden
-        />
-      ) : bgType === "image" ? (
-        <div className="studio-bg-layer" aria-hidden />
-      ) : null}
       {/* 面板遮罩层（z-1）：统一保证文字可读 */}
       <div className="studio-surface-mask" aria-hidden />
       {/* 顶栏独立保护（z-2）：14 高度的毛玻璃，避免顶栏文字和背景打架 */}
@@ -682,16 +653,17 @@ export function MarkdownStudio({
         </div>
 
         {/* 移动端：顶栏右侧 Sliders Popover 承载主题工具组 */}
-        <div className="relative md:hidden" ref={popoverRef}>
+        <div className="md:hidden" ref={popoverRef}>
           <button
             type="button"
+            aria-label="工作室主题"
             onClick={() => setPopoverOpen((v) => !v)}
             className="flex shrink-0 items-center gap-1 rounded-lg border border-foreground/10 bg-foreground/[0.04] px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground"
           >
             <Sliders className="size-4" />
           </button>
           {popoverOpen && (
-            <div className="absolute right-0 top-12 z-40 w-[26rem] max-w-[calc(100vw-2rem)] rounded-xl border border-foreground/12 bg-background/90 p-3 shadow-2xl backdrop-blur-lg">
+            <div className="absolute right-4 top-12 z-40 w-[26rem] max-w-[calc(100vw-2rem)] rounded-xl border border-foreground/12 bg-background/90 p-3 shadow-2xl backdrop-blur-lg">
               <StudioPresetToolGroup
                 stacked
                 preset={studioPreset}
@@ -727,6 +699,7 @@ export function MarkdownStudio({
           </button>
         )}
         {!readOnly && <SaveIndicator state={saveState} />}
+        <AmbientSound />
       </header>
 
       {/* 移动端 Tab 切换（桌面端隐藏） */}
@@ -805,6 +778,7 @@ export function MarkdownStudio({
               </main>
             );
           }
+          if (!aiEnabled) return null;
           return (
             <div
               key={key}
@@ -866,20 +840,14 @@ const PRESET_OPTIONS: {
   icon: React.ComponentType<{ className?: string; weight?: IconWeight }>;
   group: "scene" | "pure";
 }[] = [
-  { value: "dark-rain", label: "雨林", icon: TreeEvergreen, group: "scene" },
-  { value: "light-snow", label: "雪日", icon: Snowflake, group: "scene" },
-  { value: "khaki-cloud", label: "暖云", icon: CloudSun, group: "scene" },
+  { value: "spring", label: "春日", icon: Leaf, group: "scene" },
+  { value: "summer", label: "夏日", icon: TreeEvergreen, group: "scene" },
+  { value: "autumn", label: "秋日", icon: CloudSun, group: "scene" },
+  { value: "winter", label: "冬日", icon: Snowflake, group: "scene" },
   { value: "dark-pure", label: "暗色", icon: Moon, group: "pure" },
   { value: "light-pure", label: "亮色", icon: Sun, group: "pure" },
   { value: "khaki-pure", label: "卡其", icon: CloudSun, group: "pure" },
   { value: "matcha-pure", label: "抹茶", icon: Leaf, group: "pure" },
-];
-
-/** 场景组背景图（AccordionGallery 用） */
-const SCENE_GALLERY_ITEMS: GalleryItem[] = [
-  { image: "/rain.webp", label: "雨林", value: "dark-rain" },
-  { image: "/snow.webp", label: "雪日", value: "light-snow" },
-  { image: "/cloud.webp", label: "暖云", value: "khaki-cloud" },
 ];
 
 function StudioPresetToolGroup({
@@ -910,7 +878,6 @@ function StudioPresetToolGroup({
   const currentOption = PRESET_OPTIONS.find((o) => o.value === preset);
   const CurrentIcon = currentOption?.icon ?? CloudSun;
 
-  const sceneOptions = PRESET_OPTIONS.filter((o) => o.group === "scene");
   const pureOptions = PRESET_OPTIONS.filter((o) => o.group === "pure");
 
   const dropdown = (
@@ -927,28 +894,15 @@ function StudioPresetToolGroup({
 
       {open && (
         <div
-          className={`absolute z-50 w-[400px] rounded-xl border border-foreground/12 bg-background/95 p-2.5 shadow-2xl backdrop-blur-xl ${
+          className={`absolute z-50 w-[min(400px,80vw)] rounded-xl border border-foreground/12 bg-background/95 p-2.5 shadow-2xl backdrop-blur-xl ${
             stacked ? "left-0 top-full mt-2" : "left-0 top-full mt-2"
           }`}
         >
-          {/* 场景组：手风琴画廊 */}
+          {/* 场景组：四季预览 */}
           <div className="mb-1.5 px-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/60">
             场景
           </div>
-          <AccordionGallery
-            items={SCENE_GALLERY_ITEMS}
-            activeIndex={sceneOptions.findIndex((o) => o.value === preset)}
-            trigger="hover"
-            height={140}
-            expandRatio={0.5}
-            gap={6}
-            radius={10}
-            tilt={5}
-            onSelect={(_i, item) => {
-              onPreset(item.value as StudioPreset);
-              setOpen(false);
-            }}
-          />
+          <SeasonGrid scene={preset} onSelect={(id) => { onPreset(id); setOpen(false); }} />
 
           {/* 纯色组 */}
           <div className="mt-2.5 mb-1.5 px-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/60">
@@ -1058,7 +1012,7 @@ function StudioOpacityRange({
             value={value}
             onChange={(e) => onChange(Number(e.target.value))}
             className="studio-opacity-range"
-            style={{ ["--val" as any]: `${fillPercent}%` }}
+            style={{ "--val": `${fillPercent}%` } as React.CSSProperties}
             aria-label={label}
           />
         }

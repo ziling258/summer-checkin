@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -15,19 +15,17 @@ import { cn } from "@/lib/utils";
  *   所以用 mounted gate：SSR + 首次 CSR 吐同一"骨架版"，
  *   客户端挂载完成后再渲带 hover 动画的完整版，彻底消除 mismatch 警告。
  */
+const subscribe = () => () => {};
 export function GithubLink({ className = "" }: { className?: string }) {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-
+  const mounted = useSyncExternalStore(subscribe, () => true, () => false);
   const THEME_PRIMARY = "var(--theme-primary, var(--primary))";
-  const THEME_PRIMARY_FG = "var(--primary-foreground)";
 
   // ── 骨架版（SSR + 首次 CSR 共享，保证两端 HTML 100% 一致） ──
   if (!mounted) {
     return (
       <div className={cn("gh-icon-wrap group relative", className)}>
         <a
-          href="https://github.com/gdut4140/summer-checkin"
+          href="https://github.com/ziling258/summer-checkin"
           target="_blank"
           rel="noopener noreferrer"
           aria-label="前往 GitHub 点亮 Star"
@@ -79,7 +77,7 @@ export function GithubLink({ className = "" }: { className?: string }) {
 
       {/* 圆形按钮：核心交互层 */}
       <a
-        href="https://github.com/gdut4140/summer-checkin"
+        href="https://github.com/ziling258/summer-checkin"
         target="_blank"
         rel="noopener noreferrer"
         aria-label="前往 GitHub 点亮 Star"

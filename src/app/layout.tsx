@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
-import ClickSpark from "@/components/landing/ClickSpark";
+import { SoundProvider } from "@/components/dashboard/ambient-sound";
 import { BackgroundVideo } from "@/components/layout/background-video";
 import { SceneOverlay } from "@/components/layout/scene-overlay";
 import { SceneProvider } from "@/context/scene-context";
@@ -22,7 +22,7 @@ export default function RootLayout({
       lang="zh-CN"
       className="h-full antialiased"
       // SSR 兜底：先给个默认场景，避免首帧闪白（SceneProvider 挂载后会用 localStorage 值覆盖）
-      data-scene="rain"
+      data-scene="spring"
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">
@@ -37,10 +37,7 @@ export default function RootLayout({
             disableTransitionOnChange
           >
             <div className="relative z-10 flex flex-1 flex-col">
-              {/* 不硬编码 sparkColor → 由组件自行读取 --primary CSS 变量，跟随场景变色 */}
-              <ClickSpark sparkCount={8} sparkSize={10} sparkRadius={18} duration={450}>
-                {children}
-              </ClickSpark>
+              <SoundProvider>{children}</SoundProvider>
             </div>
             <Toaster closeButton />
           </ThemeProvider>

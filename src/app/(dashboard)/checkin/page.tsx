@@ -45,7 +45,7 @@ export default async function CheckinPage() {
       <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-36 bg-gradient-to-b from-background/85 to-transparent" />
 
       {/* ── 顶部：标题 + 统计 ── */}
-      <div className="absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-4 px-4 pt-24 md:px-10 md:pt-24">
+      <div className="absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-1 px-4 pt-24 md:px-10 md:pt-24">
         <div className="flex flex-col gap-3">
           <div>
             <p className="product-eyebrow whitespace-nowrap">
@@ -63,7 +63,7 @@ export default async function CheckinPage() {
             { label: "岛龄", value: days.size, unit: "天" },
             { label: "本周足迹", value: weeklyDays, unit: "天" },
           ].map((item) => (
-            <div key={item.label} className="min-w-16 border-l border-white/8 px-2.5 py-2 text-center first:border-l-0 md:min-w-24 md:px-4 md:py-2.5">
+            <div key={item.label} className="min-w-14 border-l border-white/8 px-1.5 py-2 text-center first:border-l-0 md:min-w-24 md:px-4 md:py-2.5">
               <p className="truncate text-[9px] text-white/36 md:text-[10px]">{item.label}</p>
               <p className="text-lg font-semibold tabular-nums text-foreground md:text-xl">
                 {item.value}
