@@ -24,11 +24,13 @@
 // ④ 不依赖数据库迁移 — 使用已有 AgentRun/AgentStep/AgentApproval 模型
 // ============================================================
 
+import { endOfDay } from "date-fns";
+import { checkinDays, currentStreak } from "@/lib/checkin-calendar";
 import { prisma } from "@/lib/prisma";
 import { completionsWithFallback } from "@/lib/model-pool";
 import { AGENT_COACH_PROMPT } from "./prompts";
 import { createDecision } from "./decisions";
-import { getRelevantMemories, formatMemoriesForPrompt, touchMemories } from "@/lib/memory";
+import { getRelevantMemories, touchMemories } from "@/lib/memory";
 import { createNotification } from "@/lib/notification";
 import { generateDailyReport, formatReportAsMarkdown } from "./report";
 import type { Prisma } from "@/lib/generated/prisma/client";
@@ -148,7 +150,8 @@ export async function observe(userId: string): Promise<LearningContext> {
   ] = await Promise.all([
     // 全部打卡
     prisma.checkin.findMany({
-      where: { userId },
+      where: { userId, checkinDate: { lte: endOfDay(now) } },
+      select: { checkinDate: true },
       orderBy: { checkinDate: "desc" },
     }),
     // 活跃计划（含任务统计）
@@ -180,20 +183,8 @@ export async function observe(userId: string): Promise<LearningContext> {
   ]);
 
   // ---- 统计（打卡仅为小岛计数：不含时长/科目/心情） ----
-  // 连续打卡
-  const checkDates = new Set(
-    allCheckins.map((c) => c.checkinDate.toISOString().slice(0, 10))
-  );
-  let streak = 0;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  for (let i = 0; i < 365; i++) {
-    const d = new Date(today);
-    d.setDate(d.getDate() - i);
-    if (checkDates.has(d.toISOString().slice(0, 10))) {
-      streak++;
-    } else if (i > 0) break;
-  }
+  const days = checkinDays(allCheckins, now);
+  const streak = currentStreak(days, now);
 
   // ---- 计划进度（任务完成度） ----
   const plans = activePlans.map((plan) => {
@@ -215,10 +206,8 @@ export async function observe(userId: string): Promise<LearningContext> {
     };
   });
 
-  // ---- 近期打卡（最近 7 次，仅日期） ----
-  const recentCheckins = allCheckins.slice(0, 7).map((c) => ({
-    date: c.checkinDate.toISOString().slice(0, 10),
-  }));
+  // 查询结果已按时间倒序，去重后保留最近七个打卡日。
+  const recentCheckins = [...days].slice(0, 7).map((date) => ({ date }));
 
   // ---- 今日专注（番茄钟，来自 StudyRecord） ----
   const todayFocusMinutes = Math.round(

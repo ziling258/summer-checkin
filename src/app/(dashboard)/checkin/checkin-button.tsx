@@ -14,14 +14,19 @@ export function CheckinButton() {
 
   async function handleCheckin() {
     setLoading(true);
-    const result = await dailyCheckin(undefined, scene);
-    setLoading(false);
-
-    if (result.success) {
-      toast.success(visitSuccessToast);
+    try {
+      const result = await dailyCheckin(undefined, scene);
+      if (!result.success) {
+        toast.error(result.error);
+        return;
+      }
+      if (result.data?.created) toast.success(visitSuccessToast);
+      else toast.info("今天已经来过了");
       router.refresh();
-    } else {
-      toast.error(result.error || "出错了");
+    } catch {
+      toast.error("未能确认签到结果，请重试");
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -29,6 +34,7 @@ export function CheckinButton() {
     <button
       onClick={handleCheckin}
       disabled={loading}
+      aria-busy={loading}
       data-tour="checkin-button"
       className="group relative inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-black/20 transition-all hover:bg-primary/92 active:scale-95 disabled:opacity-60"
     >

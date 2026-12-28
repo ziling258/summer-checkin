@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import {
   Tooltip,
   TooltipContent,
@@ -25,11 +25,32 @@ function checkedColor(checked: boolean, level?: 1 | 2 | 3): { cls: string; style
 
 interface HeatmapProps {
   data: { date: string; checked: boolean }[];
-  year: number;
+  today: string;
   compact?: boolean;
 }
 
-export function Heatmap({ data, year, compact = false }: HeatmapProps) {
+export function Heatmap({ data, today, compact = false }: HeatmapProps) {
+  const viewport = useRef<HTMLDivElement>(null);
+
+  // 窄屏首次打开时让今天可见，不影响外层页面的滚动位置。
+  useEffect(() => {
+    const container = viewport.current;
+    const current = container?.querySelector<HTMLElement>('[aria-current="date"]');
+    if (!container || !current) return;
+    container.scrollLeft = current.offsetLeft - (container.clientWidth - current.offsetWidth) / 2;
+  }, [today]);
+
+  function navigate(event: React.KeyboardEvent<HTMLButtonElement>) {
+    const offsets: Record<string, number> = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 };
+    const offset = offsets[event.key];
+    if (!offset) return;
+    event.preventDefault();
+    const cells = viewport.current?.querySelectorAll<HTMLButtonElement>("[data-checkin-date]");
+    if (!cells) return;
+    const index = Array.from(cells).indexOf(event.currentTarget);
+    cells[index + offset]?.focus();
+  }
+
   const weeks = useMemo(() => {
     const result: { date: string; checked: boolean; dayOfWeek: number }[][] = [];
     let currentWeek: { date: string; checked: boolean; dayOfWeek: number }[] = [];
@@ -48,7 +69,7 @@ export function Heatmap({ data, year, compact = false }: HeatmapProps) {
   }, [data]);
 
   const cellSize = compact ? 12 : 13;
-  const gap = compact ? 3 : 3;
+  const gap = 3;
 
   const months = useMemo(() => {
     const m: { label: string; index: number }[] = [];
@@ -68,7 +89,7 @@ export function Heatmap({ data, year, compact = false }: HeatmapProps) {
   const step = cellSize + gap;
 
   return (
-    <div>
+    <div ref={viewport} className="relative overflow-x-auto pb-1" role="group" aria-label="年度足迹，使用方向键查看日期">
       {/* 月份标签 */}
       {!compact && (
         <div className="mb-1 flex" style={{ marginLeft: 28 }}>
@@ -118,17 +139,23 @@ export function Heatmap({ data, year, compact = false }: HeatmapProps) {
                   }
 
                   const { cls, style } = checkedColor(day.checked);
+                  const isToday = day.date === today;
+                  const status = day.date > today ? "尚未到来" : day.checked ? "已来访" : "未到访";
+                  const label = isToday ? `今天 · ${day.date}` : day.date;
                   return (
-                    <Tooltip key={`${wi}-${di}`}>
-                      <TooltipTrigger>
-                        <div
-                          className={`rounded-sm ${cls}`}
-                          style={{ width: cellSize, height: cellSize, ...style }}
-                        />
-                      </TooltipTrigger>
+                    <Tooltip key={day.date}>
+                      <TooltipTrigger
+                        data-checkin-date={day.date}
+                        aria-label={`${label}，${status}`}
+                        aria-current={isToday ? "date" : undefined}
+                        tabIndex={isToday ? 0 : -1}
+                        onKeyDown={navigate}
+                        className={`rounded-sm focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white ${cls} ${isToday ? "outline-1 -outline-offset-1 outline-white" : ""}`}
+                        style={{ width: cellSize, height: cellSize, ...style }}
+                      />
                       <TooltipContent side="top" className="text-xs">
-                        <p>{day.date}</p>
-                        <p>{day.checked ? "已来访 ✓" : "未来访"}</p>
+                        <p>{label}</p>
+                        <p>{status}</p>
                       </TooltipContent>
                     </Tooltip>
                   );
