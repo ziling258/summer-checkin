@@ -1,13 +1,14 @@
 import Link from "next/link";
 import RegisterForm from "./register-form";
+import { signUpEnabled } from "@/lib/flags";
 
 /**
- * 自助注册默认关闭（对应 auth.ts 的 emailAndPassword.disableSignUp）。
+ * 自助注册默认关闭（与 auth.ts 的 emailAndPassword.disableSignUp 同源，
+ * 都取自 src/lib/flags.ts 的 signUpEnabled）。
  * 页面层先给一句明确说明，否则用户要填完表单才看到「注册失败」。
- * 需要开放时：ALLOW_SIGNUP=true 重新构建。
  */
 export default function RegisterPage() {
-  if (process.env.ALLOW_SIGNUP === "true") {
+  if (signUpEnabled) {
     return <RegisterForm />;
   }
 
@@ -29,12 +30,6 @@ export default function RegisterPage() {
       >
         去登录
       </Link>
-      <p className="mt-4 rounded-lg border border-border/60 bg-muted/20 p-3 text-[11px] leading-relaxed text-muted-foreground">
-        管理员建号：
-        <span className="break-all text-foreground">
-          node node_modules/tsx/dist/cli.mjs scripts/create-user.ts &lt;邮箱&gt; &lt;密码&gt; [昵称]
-        </span>
-      </p>
     </div>
   );
 }

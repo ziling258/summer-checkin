@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import {
   SCENE_COPY,
   DEFAULT_SCENE,
@@ -37,24 +37,43 @@ function applySceneToDOM(scene: SceneType) {
   }
 }
 
-export function SceneProvider({ children }: { children: ReactNode }) {
-  const [scene, setSceneState] = useState<SceneType>(DEFAULT_SCENE);
+const SCENE_CHANGE_EVENT = "scene-changed";
 
-  // 1) 从 localStorage 读取用户偏好；2) SSR 后首帧立刻把 data-scene 写到 DOM
-  useEffect(() => {
-    const saved = typeof window !== "undefined" ? window.localStorage.getItem(STORAGE_KEY) : null;
-    const initial = asSceneType(saved);
-    setSceneState(initial);
-    applySceneToDOM(initial);
-  }, []);
-
-  const setScene = (next: SceneType) => {
-    setSceneState(next);
-    applySceneToDOM(next);
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(STORAGE_KEY, next);
-    }
+/** localStorage 里的场景偏好是外部状态，订阅它而不是在 effect 里 setState */
+function subscribeScene(onChange: () => void): () => void {
+  window.addEventListener(SCENE_CHANGE_EVENT, onChange);
+  // 多标签页同步：别的标签改了场景，这里也跟随
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(SCENE_CHANGE_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
   };
+}
+
+function getSceneSnapshot(): SceneType {
+  const saved = window.localStorage.getItem(STORAGE_KEY);
+  return asSceneType(saved);
+}
+
+/** SSR 与首屏 hydration 都按默认场景渲染，避免水合不一致 */
+const getServerSceneSnapshot = () => DEFAULT_SCENE;
+
+export function SceneProvider({ children }: { children: ReactNode }) {
+  const scene = useSyncExternalStore(subscribeScene, getSceneSnapshot, getServerSceneSnapshot);
+
+  // data-scene 必须在提交后立刻写，才能在首屏就套上对应色板。
+  // 这里改 DOM 属性而不 setState：CSS 变量由 [data-scene] 选择器直接生效，
+  // React 不需要因此重渲染。
+  useEffect(() => {
+    applySceneToDOM(scene);
+  }, [scene]);
+
+  const setScene = useCallback((next: SceneType) => {
+    window.localStorage.setItem(STORAGE_KEY, next);
+    applySceneToDOM(next);
+    // 通知 useSyncExternalStore 重新读快照（同标签页内 storage 事件不会触发）
+    window.dispatchEvent(new Event(SCENE_CHANGE_EVENT));
+  }, []);
 
   // 文案绑定：scene 变了 copy 自动切到对应配置
   const copy = useMemo<SceneCopy>(() => SCENE_COPY[scene], [scene]);

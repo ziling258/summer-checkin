@@ -80,18 +80,9 @@ services:
       # 按服务器本地时区切日。不设 TZ 会让打卡归属、每日额度重置、周报星期判断整体偏移 8 小时。
       TZ: Asia/Shanghai
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-summer_checkin_dev}@postgres:5432/summer_checkin
-      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY}
-      DASHSCOPE_MODEL: ${DASHSCOPE_MODEL:-agnes-2.5-flash}
-      DASHSCOPE_BASE_URL: ${DASHSCOPE_BASE_URL:-https://api.agnes-ai.cn/v1}
-      # DeepSeek（当前唯一实测可用的 provider）；不配则模型池自动跳过其模型
-      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
-      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com/v1}
-      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
-      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-v2}
-      EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-https://dashscope.aliyuncs.com/compatible-mode}
-      # 向量化来源：local（默认，走 embedding 容器）| aliyun（走百炼，需有效 key）
-      # 两者维度不同，切换后必须清空 documentchunk 重新入库，否则检索全 0 分
-      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-local}
+      # 对话模型与 Key 不再从环境变量读：每个用户在「个人资料 → API 设置」里填自己的端点，
+      # 加密存进 userapiconfig 表。下面只剩向量化用的本地服务配置（那是全站共用的基础设施）。
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-bge-small-zh-v1.5}
       LOCAL_EMBEDDING_BASE_URL: ${LOCAL_EMBEDDING_BASE_URL:-http://embedding:8765/v1}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}

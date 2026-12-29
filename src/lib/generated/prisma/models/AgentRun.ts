@@ -665,10 +665,12 @@ export type AgentRunCreateNestedOneWithoutToolCallsInput = {
   connect?: Prisma.AgentRunWhereUniqueInput
 }
 
-export type AgentRunUpdateOneRequiredWithoutToolCallsNestedInput = {
+export type AgentRunUpdateOneWithoutToolCallsNestedInput = {
   create?: Prisma.XOR<Prisma.AgentRunCreateWithoutToolCallsInput, Prisma.AgentRunUncheckedCreateWithoutToolCallsInput>
   connectOrCreate?: Prisma.AgentRunCreateOrConnectWithoutToolCallsInput
   upsert?: Prisma.AgentRunUpsertWithoutToolCallsInput
+  disconnect?: Prisma.AgentRunWhereInput | boolean
+  delete?: Prisma.AgentRunWhereInput | boolean
   connect?: Prisma.AgentRunWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.AgentRunUpdateToOneWithWhereWithoutToolCallsInput, Prisma.AgentRunUpdateWithoutToolCallsInput>, Prisma.AgentRunUncheckedUpdateWithoutToolCallsInput>
 }

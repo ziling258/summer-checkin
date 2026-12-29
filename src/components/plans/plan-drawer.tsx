@@ -6,6 +6,7 @@ import { X, CheckCircle, Circle, CircleDashed, ListChecks, PencilSimple, Check }
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import type { PlanWithProgress, PlanTaskInfo } from "@/types";
+import { useMounted } from "@/lib/use-mounted";
 
 interface Props {
   plan: PlanWithProgress | null;
@@ -26,8 +27,7 @@ export function PlanDrawer({ plan, onClose, onRefresh, onPlanNameChange }: Props
   const [editName, setEditName] = useState("");
   const [saving, setSaving] = useState(false);
   // Portal 必须等客户端挂载后才能拿到 document.body（SSR/首屏 hydration 时不渲染）
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => { setMounted(true); }, []);
+  const mounted = useMounted();
 
   // 抽屉打开 / 切换计划时重置本地状态（渲染期同步 props 状态，避免在 effect 里同步 setState）
   const planKey = plan?.id ?? null;

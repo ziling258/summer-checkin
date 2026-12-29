@@ -95,7 +95,7 @@ export function DocsClient({ documents }: { documents: DocListItem[] }) {
     }
   }
 
-  async function removeDocument(id: string, title: string) {
+  async function removeDocument(id: string) {
     try {
       const res = await fetch(`/api/documents/${id}`, { method: "DELETE" });
       if (!res.ok) throw new Error();
@@ -279,7 +279,7 @@ export function DocsClient({ documents }: { documents: DocListItem[] }) {
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleteTarget(null)}>取消</Button>
-            <Button variant="destructive" onClick={() => deleteTarget && void removeDocument(deleteTarget.id, deleteTarget.title)}>确认删除</Button>
+            <Button variant="destructive" onClick={() => deleteTarget && void removeDocument(deleteTarget.id)}>确认删除</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

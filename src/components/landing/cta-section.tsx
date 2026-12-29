@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, CaretDown, Check, Leaf } from "@phosphor-icons/react";
-import { Button } from "@/components/ui/button";
+import { ArrowRight, Check, Leaf } from "@phosphor-icons/react";
 
 export function CTASection() {
   return (

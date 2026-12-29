@@ -1,7 +1,7 @@
 // @AI 聊天：复用项目同款 AI SDK，token 流式回推到房间
 // 聊天室里的雨宝是纯聊天好友；agent 类功能统一引导去智能体
 
-import { streamTextWithFallback, isQuotaError } from "@/lib/model-pool";
+import { streamTextWithFallback, isQuotaError, MissingApiConfigError } from "@/lib/model-pool";
 import { UsageLimitError, ENERGY_DOWN_MESSAGE } from "@/lib/usage";
 import { prisma } from "./db";
 import { broadcast } from "./room";
@@ -105,10 +105,13 @@ export async function handleAI(
 
   broadcast({ type: "ai:start", requestId, aiRole });
 
-  // 聊天室走模型池 LOW 档，候选链顺序由 .env 实际配置决定
-  // （当前为 deepseek-flash 关思考优先，未配置时降级 V4 Pro / agnes / 阿里云 flash）
+  // 聊天室走 LOW 档；模型与端点来自 @ 你的那位用户自己的 API 设置
   let stream: ReadableStream<string>;
   try {
+    if (!userId) {
+      // 匿名（理论上不会发生，upgrade 阶段已挡掉）——没有配置可借用，直接提示
+      throw new MissingApiConfigError();
+    }
     const pooled = await streamTextWithFallback(
       "low",
       (_entry, model) => ({
@@ -117,8 +120,8 @@ export async function handleAI(
         // 明确告知 AI 它被 @ 了，让它知道自己是被点名的那个（@ 前缀已在提取时去掉）
         messages: [...context, { role: "user" as const, content: userContent }],
       }),
-      // 聊天室是交互式面：有 userId 才记账 + 限流；匿名不拦不记
-      userId ? { userId, surface: "chatroom", enforce: true } : undefined
+      // 聊天室是交互式面：记账 + 限流，并使用该用户自己的 API
+      { userId, surface: "chatroom", enforce: true }
     );
     stream = pooled.stream;
     console.log(`[chatroom] 雨宝使用模型: ${pooled.model}`);
@@ -128,6 +131,16 @@ export async function handleAI(
       broadcast({ type: "ai:delta", requestId, content: ENERGY_DOWN_MESSAGE });
       const saved = await prisma.chatMessage.create({
         data: { role: "assistant", content: ENERGY_DOWN_MESSAGE, aiRole, userId: AI_USERS[aiRole].id },
+      });
+      broadcast({ type: "ai:done", requestId, message: toDTO(saved, cfg.name) });
+      return;
+    }
+    if (err instanceof MissingApiConfigError) {
+      // 没配 Key：直接告诉这个人去设置，不影响群里其他人
+      const hint = "我还没拿到你的 API Key，去「主页 → API 设置」配一个再 @ 我吧";
+      broadcast({ type: "ai:delta", requestId, content: hint });
+      const saved = await prisma.chatMessage.create({
+        data: { role: "assistant", content: hint, aiRole, userId: AI_USERS[aiRole].id },
       });
       broadcast({ type: "ai:done", requestId, message: toDTO(saved, cfg.name) });
       return;

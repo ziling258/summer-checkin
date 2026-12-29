@@ -385,6 +385,7 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 
 export const ModelName = {
   User: 'User',
+  UserApiConfig: 'UserApiConfig',
   Session: 'Session',
   Account: 'Account',
   Verification: 'Verification',
@@ -427,7 +428,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "session" | "account" | "verification" | "plan" | "planTask" | "todo" | "checkin" | "studyRecord" | "avatarChange" | "conversation" | "conversationMessage" | "agentRun" | "agentStep" | "agentApproval" | "agentToolCall" | "agentDecision" | "userMemory" | "aIHistory" | "document" | "documentChunk" | "knowledgeDoc" | "notification" | "agentSchedule" | "chatMessage" | "planTemplate" | "documentTemplate" | "tokenUsage"
+    modelProps: "user" | "userApiConfig" | "session" | "account" | "verification" | "plan" | "planTask" | "todo" | "checkin" | "studyRecord" | "avatarChange" | "conversation" | "conversationMessage" | "agentRun" | "agentStep" | "agentApproval" | "agentToolCall" | "agentDecision" | "userMemory" | "aIHistory" | "document" | "documentChunk" | "knowledgeDoc" | "notification" | "agentSchedule" | "chatMessage" | "planTemplate" | "documentTemplate" | "tokenUsage"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -502,6 +503,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.UserCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.UserCountAggregateOutputType> | number
+        }
+      }
+    }
+    UserApiConfig: {
+      payload: Prisma.$UserApiConfigPayload<ExtArgs>
+      fields: Prisma.UserApiConfigFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.UserApiConfigFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserApiConfigPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.UserApiConfigFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserApiConfigPayload>
+        }
+        findFirst: {
+          args: Prisma.UserApiConfigFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserApiConfigPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.UserApiConfigFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserApiConfigPayload>
+        }
+        findMany: {
+          args: Prisma.UserApiConfigFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserApiConfigPayload>[]
+        }
+        create: {
+          args: Prisma.UserApiConfigCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserApiConfigPayload>
+        }
+        createMany: {
+          args: Prisma.UserApiConfigCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.UserApiConfigCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserApiConfigPayload>[]
+        }
+        delete: {
+          args: Prisma.UserApiConfigDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserApiConfigPayload>
+        }
+        update: {
+          args: Prisma.UserApiConfigUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserApiConfigPayload>
+        }
+        deleteMany: {
+          args: Prisma.UserApiConfigDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.UserApiConfigUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.UserApiConfigUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserApiConfigPayload>[]
+        }
+        upsert: {
+          args: Prisma.UserApiConfigUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserApiConfigPayload>
+        }
+        aggregate: {
+          args: Prisma.UserApiConfigAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateUserApiConfig>
+        }
+        groupBy: {
+          args: Prisma.UserApiConfigGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UserApiConfigGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.UserApiConfigCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UserApiConfigCountAggregateOutputType> | number
         }
       }
     }
@@ -2526,6 +2601,24 @@ export const UserScalarFieldEnum = {
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
 
 
+export const UserApiConfigScalarFieldEnum = {
+  userId: 'userId',
+  baseUrl: 'baseUrl',
+  model: 'model',
+  apiKeyCipher: 'apiKeyCipher',
+  keyHint: 'keyHint',
+  disableThinking: 'disableThinking',
+  sendReasoningEffort: 'sendReasoningEffort',
+  lastTestedAt: 'lastTestedAt',
+  lastTestOk: 'lastTestOk',
+  lastTestError: 'lastTestError',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type UserApiConfigScalarFieldEnum = (typeof UserApiConfigScalarFieldEnum)[keyof typeof UserApiConfigScalarFieldEnum]
+
+
 export const SessionScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
@@ -2740,7 +2833,9 @@ export type AgentApprovalScalarFieldEnum = (typeof AgentApprovalScalarFieldEnum)
 export const AgentToolCallScalarFieldEnum = {
   id: 'id',
   runId: 'runId',
+  conversationId: 'conversationId',
   stepId: 'stepId',
+  stepNumber: 'stepNumber',
   toolName: 'toolName',
   status: 'status',
   idempotencyKey: 'idempotencyKey',
@@ -3152,6 +3247,7 @@ export type PrismaClientOptions = ({
 }
 export type GlobalOmitConfig = {
   user?: Prisma.UserOmit
+  userApiConfig?: Prisma.UserApiConfigOmit
   session?: Prisma.SessionOmit
   account?: Prisma.AccountOmit
   verification?: Prisma.VerificationOmit

@@ -38,7 +38,7 @@ export async function processKnowledgeText(opts: ProcessOptions) {
     `[Knowledge] 分片完成: ${text.length} 字 → ${chunks.length} 个 chunk`
   );
 
-  // 2. Embed（一次 API 调用批量处理）
+  // 2. Embed（内部按 10 条一批调用，见 src/lib/rag/client.ts）
   const embeddings = await embedTexts(chunks);
   console.log(`[Knowledge] Embedding 完成: ${embeddings.length} 个向量`);
 
@@ -64,8 +64,11 @@ export async function processKnowledgeText(opts: ProcessOptions) {
   console.log(`[Knowledge] 向量维度校验通过: dim=${dim}`);
 
   // 3. 写库 — 用 raw SQL（embedding 是 Unsupported 字段，Prisma 无法生成 create 方法）
-  await prisma.$transaction(
-    chunks.map((content, i) =>
+  //    先删同名旧 chunk：重传同名文档时 chunk 数量和内容都会变，不删就会累积两套，
+  //    且 chunkIndex 都从 0 开始，检索时同一条内容会以不同分数重复出现。
+  await prisma.$transaction([
+    prisma.documentChunk.deleteMany({ where: { userId, sourceName } }),
+    ...chunks.map((content, i) =>
       prisma.$executeRawUnsafe(
         `INSERT INTO documentchunk (id, "userId", "sourceName", "sourceType", "chunkIndex", content, embedding, "createdAt")
          VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8)`,
@@ -78,8 +81,8 @@ export async function processKnowledgeText(opts: ProcessOptions) {
         JSON.stringify(embeddings[i]),
         new Date(),
       )
-    )
-  );
+    ),
+  ]);
 
   // 4. 存原文（查看时直接展示，不做切片反推；旧数据无此行则回退切片拼接）
   await prisma.knowledgeDoc.upsert({

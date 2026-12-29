@@ -349,36 +349,27 @@ export async function extractAndSaveMemories(
           console.warn("[Memory] embedding 生成失败，将不使用向量:", err);
         }
 
-        if (vec && vec.length > 0) {
-          // 有向量 → 用原始 SQL 写入（Prisma 不支持 Unsupported 字段）
-          const id = crypto.randomUUID();
-          await prisma.$executeRawUnsafe(
-            `INSERT INTO usermemory (id, "userId", type, content, embedding, importance, confidence, "createdAt")
-             VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8)`,
-            id,
-            userId,
-            item.type,
-            item.content,
-            JSON.stringify(vec),
-            item.importance,
-            item.confidence,
-            new Date(),
-          );
-        } else {
-          // 无向量 → 用 Prisma 普通写入
-          await (prisma.userMemory as any).create({
-            data: {
-              userId,
-              type: item.type,
-              content: item.content,
-              importance: item.importance,
-              confidence: item.confidence,
-            },
-          });
-        }
+        // 统一走原始 SQL：`usermemory.embedding` 是 NOT NULL 的 jsonb，
+        // 之前「无向量就用 Prisma create」的分支必然违反非空约束，而外层 catch 又会
+        // 把异常吞掉 —— 表现是这条记忆静默消失。这里用空数组占位（检索时相似度为 0，
+        // 自然不会被召回），保证正文至少落库。
+        await prisma.$executeRawUnsafe(
+          `INSERT INTO usermemory (id, "userId", type, content, embedding, importance, confidence, "createdAt")
+           VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8)`,
+          crypto.randomUUID(),
+          userId,
+          item.type,
+          item.content,
+          JSON.stringify(vec && vec.length > 0 ? vec : []),
+          item.importance,
+          item.confidence,
+          new Date(),
+        );
         saved++;
-        console.log(`[Memory] ✨ 新建: [${item.type}] "${item.content}"${vec ? " [向量化]" : ""}`);
-      } catch {}
+        console.log(`[Memory] ✨ 新建: [${item.type}] "${item.content}"${vec?.length ? " [向量化]" : ""}`);
+      } catch (err) {
+        console.warn("[Memory] 新建记忆失败:", err);
+      }
     }
 
     if (saved > 0 || updated > 0) {

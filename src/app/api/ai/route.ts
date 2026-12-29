@@ -22,16 +22,49 @@ import { getAuthUser } from "@/lib/auth-utils";
 import { getDeepThinkOptions, generateChatTitle, SYSTEM_PROMPT } from "@/lib/deepseek";
 import { prisma } from "@/lib/prisma";
 import { createTextStreamResponse, isStepCount } from "ai";
-import { streamTextWithFallback, isQuotaError } from "@/lib/model-pool";
+import { streamTextWithFallback, isQuotaError, MissingApiConfigError, describeApiError } from "@/lib/model-pool";
+import { hasChatConfig } from "@/lib/ai-config";
 import { assertInteractiveUsageAllowed, UsageLimitError, ENERGY_DOWN_MESSAGE } from "@/lib/usage";
 import { createStudyTools, createRAGTool, createAgentTools, createTodoTools } from "@/lib/tools";
 import { createStudioTools } from "@/lib/tools/studio-tools";
+import { recordToolCalls } from "@/lib/agent/audit";
 import {
   getRelevantMemories,
   formatMemoriesForPrompt,
   extractAndSaveMemories,
   touchMemories,
 } from "@/lib/memory";
+import { z } from "zod";
+
+/**
+ * /api/ai 的入参契约。
+ *
+ * 以前这里是 4 个 `as` 断言：body 传 `deepThink: "false"`（字符串）或
+ * `messages[0].content` 传对象，都能一路带进 streamText 才炸，
+ * 报错栈指向 SDK 内部，根本看不出是入参问题。
+ * 改成 zod 后，错误在入口就被挡住，并且能告诉前端哪个字段不对。
+ */
+const AiRequestBody = z.object({
+  messages: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        content: z.string().max(50_000),
+      })
+    )
+    .min(1, "至少需要一条消息"),
+  conversationId: z.string().min(1).optional(),
+  deepThink: z.boolean().optional(),
+  studioContext: z
+    .object({
+      kind: z.enum(["plan", "doc"]).optional(),
+      refId: z.string().optional(),
+      // 整篇文档会被拼进 system prompt，限制大小防止把上下文打爆
+      document: z.string().max(200_000).optional(),
+    })
+    .optional(),
+});
+
 export async function POST(request: NextRequest) {
   try {
     const user = await getAuthUser();
@@ -42,23 +75,29 @@ export async function POST(request: NextRequest) {
     // 交互式面：每日限额早检（超限抛 UsageLimitError，由外层 catch 流式返回友好文本；不建会话不写库）
     await assertInteractiveUsageAllowed(user.id);
 
-    const body = await request.json();
-    const messages = body.messages as {
-      role: "user" | "assistant";
-      content: string;
-    }[];
-    const conversationId = body.conversationId as string | undefined;
-    const deepThink = body.deepThink as boolean | undefined;
-    const studioContext = body.studioContext as
-      | { kind?: "plan" | "doc"; refId?: string; document?: string }
-      | undefined;
-
-    if (!messages || !Array.isArray(messages) || messages.length === 0) {
+    // 用别人的 Key 跑不了，先确认这个人自己有配置；否则直接给一句能落地的指引，
+    // 不去建会话、不写库、不消耗任何额度
+    if (!(await hasChatConfig(user.id))) {
       return NextResponse.json(
-        { error: "Messages are required" },
+        {
+          error: "还没有配置自己的 API，请到「主页 → API 设置」填入你的 Key",
+          code: "NO_API_CONFIG",
+        },
+        { status: 428 }
+      );
+    }
+
+    const rawBody = await request.json();
+    const parsed = AiRequestBody.safeParse(rawBody);
+    if (!parsed.success) {
+      // 字段级错误返回给前端，避免坏入参一路带到 streamText 才炸
+      const issue = parsed.error.issues[0];
+      return NextResponse.json(
+        { error: `参数不合法：${issue?.path.join(".") || "body"} ${issue?.message ?? ""}`.trim() },
         { status: 400 }
       );
     }
+    const { messages, conversationId, deepThink, studioContext } = parsed.data;
 
     // 如果没有 conversationId，自动创建一个新对话
     let activeConversationId = conversationId;
@@ -237,6 +276,27 @@ export async function POST(request: NextRequest) {
           `toolCalls=${step.toolCalls?.length ?? 0} | ` +
           `toolResults=${step.toolResults?.length ?? 0}`
         );
+        // 审计：把这一步的工具调用和结果落库，事后能回答
+        // "是哪个模型、第几步、用什么参数改了数据库"。
+        // 工具抛错时 SDK 会把错误放进 toolResult.output，这里据此标记 status。
+        const results = new Map(
+          (step.toolResults ?? []).map((r) => [r.toolCallId, r])
+        );
+        void recordToolCalls({
+          conversationId: activeConversationId,
+          stepNumber: step.stepNumber,
+          calls: (step.toolCalls ?? []).map((call) => {
+            const result = results.get(call.toolCallId);
+            const failed = isToolError(result?.output);
+            return {
+              toolName: call.toolName,
+              input: call.input,
+              output: result?.output,
+              error: failed ? extractToolError(result?.output) : undefined,
+              status: failed ? "error" : "success",
+            } as const;
+          }),
+        });
       },
       // Day 7 修复：onEnd 替代废弃的 onFinish
       // ① onEnd 确保所有 tool execution 完成后才回调
@@ -311,16 +371,18 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (error) {
+    // 没配 Key：给一句能直接照做的指引，不必让前端猜 500 是什么意思
+    if (error instanceof MissingApiConfigError) {
+      return NextResponse.json({ error: error.message, code: "NO_API_CONFIG" }, { status: 428 });
+    }
     // 每日精力用完（UsageLimitError）或余额/配额不足（isQuotaError）：
     // 统一流式返回「我宕机了，呃啊」，前端照常渲染为雨宝的回复
     if (error instanceof UsageLimitError || isQuotaError(error)) {
       return limitStreamResponse(ENERGY_DOWN_MESSAGE);
     }
+    // Key 填错 / 端点连不上 / 模型名不对：把原因翻译成人话，前端直接展示
     console.error("AI API error:", error);
-    return NextResponse.json(
-      { error: "Failed to get AI response" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: describeApiError(error) }, { status: 502 });
   }
 }
 
@@ -333,4 +395,29 @@ function limitStreamResponse(message: string) {
     },
   });
   return createTextStreamResponse({ stream });
+}
+
+// ---- 工具结果判错（审计用）----
+
+/**
+ * 判断一个 tool-result 的 output 是不是"抛错"。
+ * AI SDK 在工具 throw 时会把结果包成 `{ type: "text", value }` 或
+ * `{ success: false, error }` 之类的形态，这里做尽量宽松的判定：
+ * 只要带 error 字段、或 success === false，就当作失败。
+ */
+function isToolError(output: unknown): boolean {
+  if (!output || typeof output !== "object") return false;
+  const obj = output as Record<string, unknown>;
+  if (obj.success === false) return true;
+  if (typeof obj.error === "string" && obj.error.length > 0) return true;
+  return false;
+}
+
+/** 从 tool-result 的 output 里取出错误文本（用于审计落库）。 */
+function extractToolError(output: unknown): string | undefined {
+  if (!output || typeof output !== "object") return undefined;
+  const obj = output as Record<string, unknown>;
+  if (typeof obj.error === "string") return obj.error;
+  if (typeof obj.message === "string") return obj.message;
+  return "工具执行失败";
 }

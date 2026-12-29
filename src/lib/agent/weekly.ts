@@ -9,6 +9,7 @@
 import { prisma } from "@/lib/prisma";
 import { observe, fallbackAnalysis } from "./runtime";
 import { generateWeeklyReport, formatReportAsMarkdown } from "./report";
+import { formatLocalDate, startOfLocalWeek } from "@/lib/date";
 
 /**
  * 为用户生成并落库一条"本周学习周报"通知。
@@ -16,9 +17,7 @@ import { generateWeeklyReport, formatReportAsMarkdown } from "./report";
  */
 export async function createWeeklyReportNotification(userId: string) {
   const now = new Date();
-  const weekStart = new Date(now);
-  weekStart.setDate(now.getDate() - ((now.getDay() + 6) % 7)); // 回退到本周一
-  weekStart.setHours(0, 0, 0, 0);
+  const weekStartDate = startOfLocalWeek(now);
 
   // 周度去重：本周已生成过周报则跳过
   const existing = await prisma.notification.findFirst({
@@ -26,7 +25,7 @@ export async function createWeeklyReportNotification(userId: string) {
       userId,
       type: "report",
       title: "本周学习周报",
-      createdAt: { gte: weekStart },
+      createdAt: { gte: weekStartDate },
     },
     select: { id: true },
   });
@@ -38,12 +37,31 @@ export async function createWeeklyReportNotification(userId: string) {
   const context = await observe(userId);
   const analysis = fallbackAnalysis(context);
 
+  // 按天聚合本周打卡：这才是"周报"和"日报"的真正区别。
+  // 之前只是把日期标题换成 "起 ~ 止"，内容仍是一天的快照。
+  const weekStartKey = formatLocalDate(weekStartDate);
+  const todayKey = formatLocalDate(now);
+  const checkinDays = new Set(context.recentCheckins.map((c) => c.date));
+  const dailySummaries: string[] = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(weekStartDate);
+    d.setDate(d.getDate() + i);
+    const key = formatLocalDate(d);
+    if (key > todayKey) break; // 还没到的日子不列
+    // getDay(): 0=周日 → 显示成"周一…周日"
+    const weekday = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"][d.getDay()];
+    dailySummaries.push(
+      checkinDays.has(key) ? `- ${key} ${weekday}：已打卡 ✅` : `- ${key} ${weekday}：未打卡`
+    );
+  }
+
   const report = generateWeeklyReport({
     userId,
     context,
     analysis,
-    weekStart: weekStart.toISOString().slice(0, 10),
-    weekEnd: now.toISOString().slice(0, 10),
+    weekStart: weekStartKey,
+    weekEnd: todayKey,
+    dailySummaries,
   });
 
   const markdown = formatReportAsMarkdown(report);

@@ -5,6 +5,7 @@ import { CalendarCheck, ChartLineUp, Star, Lightning, CheckCircle } from "@phosp
 import { ProfileHeader } from "@/components/profile/profile-header";
 import { FocusDurationChart, type FocusDay } from "@/components/profile/focus-duration-chart";
 import { YubaoEnergy } from "@/components/profile/yubao-energy";
+import { getApiConfigSummary } from "@/lib/ai-config";
 
 export default async function ProfilePage() {
   const user = await requireAuth();
@@ -93,6 +94,8 @@ export default async function ProfilePage() {
     { label: "任务完成率", value: String(progress), unit: "%", icon: ChartLineUp },
   ];
 
+  const apiConfig = await getApiConfigSummary(user.id);
+
   return (
     <div className="product-page product-page--redesigned space-y-6">
       <ProfileHeader
@@ -103,6 +106,7 @@ export default async function ProfilePage() {
           image: fullUser?.image ?? null,
           createdAt: fullUser?.createdAt ?? new Date(),
         }}
+        apiConfig={apiConfig}
       />
 
       {/* 概览 */}

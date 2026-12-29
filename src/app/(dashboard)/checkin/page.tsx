@@ -7,6 +7,9 @@ import { CheckinButton } from "./checkin-button";
 import { FootprintHeading } from "./footprint-heading";
 import { SceneSelector } from "@/components/island/scene-selector";
 
+// 与 learning-island 的 TILES_PER_CHECKIN 对齐：一次打卡解锁 5 块地砖
+const TILES_PER_CHECKIN = 5;
+
 export default async function CheckinPage() {
   const user = await requireAuth();
   const now = new Date();
@@ -21,18 +24,24 @@ export default async function CheckinPage() {
     },
   });
 
-  // 连续签到天数
+  // ── 日历热力图数据 ──
+  // 一次取回全年打卡日，streak 与热力图共用，避免逐日查询
+  const yearStart = startOfYear(now);
+  const yearEnd = endOfYear(now);
+  const yearCheckins = await prisma.checkin.findMany({
+    where: { userId: user.id, checkinDate: { gte: yearStart, lte: yearEnd } },
+    select: { checkinDate: true },
+    orderBy: { checkinDate: "asc" },
+  });
+
+  const checkedInDays = new Set(yearCheckins.map((c) => format(c.checkinDate, "yyyy-MM-dd")));
+
+  // 连续签到天数：在内存里逐日回退，最多回退一年
   let streak = 0;
-  let checkDate = new Date(now);
-  if (!todayCheckin) checkDate = subDays(checkDate, 1);
-  while (true) {
-    const ds = startOfDay(checkDate);
-    const de = endOfDay(checkDate);
-    const dayCheckin = await prisma.checkin.findFirst({
-      where: { userId: user.id, checkinDate: { gte: ds, lte: de } },
-    });
-    if (dayCheckin) { streak++; checkDate = subDays(checkDate, 1); }
-    else break;
+  let checkDate = todayCheckin ? now : subDays(now, 1);
+  while (checkedInDays.has(format(checkDate, "yyyy-MM-dd"))) {
+    streak++;
+    checkDate = subDays(checkDate, 1);
   }
 
   // 总签到次数
@@ -45,7 +54,9 @@ export default async function CheckinPage() {
   });
   const userTotalHours = totalHoursAgg._sum.hours ?? 0;
 
-  const todayCheckins = todayCheckin ? 5 : 0;
+  // 今天新解锁的砖块数（与 learning-island 的 TILES_PER_CHECKIN 保持一致）：
+  // 岛屿按「累计打卡 × 5 块」解锁，今天签过则今天的 5 块高亮
+  const todayCheckins = todayCheckin ? TILES_PER_CHECKIN : 0;
 
   // 本周签到天数
   const dayOfWeek = now.getDay();
@@ -55,16 +66,7 @@ export default async function CheckinPage() {
     distinct: ["checkinDate"],
   });
 
-  // ── 日历热力图数据 ──
-  const yearStart = startOfYear(now);
-  const yearEnd = endOfYear(now);
-  const yearCheckins = await prisma.checkin.findMany({
-    where: { userId: user.id, checkinDate: { gte: yearStart, lte: yearEnd } },
-    select: { checkinDate: true },
-    orderBy: { checkinDate: "asc" },
-  });
-
-  const checkedInDays = new Set(yearCheckins.map((c) => format(c.checkinDate, "yyyy-MM-dd")));
+  // ── 日历热力图 ──
   const allDays = eachDayOfInterval({ start: yearStart, end: yearEnd });
   const heatmapData = allDays.map((d) => {
     const key = format(d, "yyyy-MM-dd");
@@ -143,7 +145,7 @@ export default async function CheckinPage() {
             <div className="flex-1 overflow-hidden">
               <FootprintHeading exploredDays={checkedInDays.size} longestStreak={longestStreak} />
               <div className="overflow-x-auto pb-1">
-                <Heatmap data={heatmapData} year={now.getFullYear()} compact />
+                <Heatmap data={heatmapData} compact />
               </div>
             </div>
 

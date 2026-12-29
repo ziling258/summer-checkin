@@ -26,10 +26,6 @@ const priorityBorder: Record<string, string> = {
 
 /* 内联 SVG 图标（避免 @phosphor-icons/react SSR 时 createContext 报错）*/
 
-function IconClock({ className }: { className?: string }) {
-  return <svg className={className} viewBox="0 0 256 256" fill="currentColor"><path d="M128 24a104 104 0 1 0 104 104A104.12 104.12 0 0 0 128 24Zm0 192a88 88 0 1 1 88-88 88.1 88.1 0 0 1-88 88Zm64-88a8 8 0 0 1-8 8h-56a8 8 0 0 1-8-8V72a8 8 0 0 1 16 0v48h48a8 8 0 0 1 8 8Z"/></svg>;
-}
-
 function IconTarget({ className }: { className?: string }) {
   return <svg className={className} viewBox="0 0 256 256" fill="currentColor"><path d="M221.87 83.16A104.1 104.1 0 1 1 195.67 49l22.36-22.37a8 8 0 0 1 11.32 11.32l-96 96a8 8 0 0 1-11.32-11.32l28.69-28.69A88 88 0 1 0 200 111.38l-28.69 28.69a8 8 0 0 1-11.32-11.32Z"/></svg>;
 }

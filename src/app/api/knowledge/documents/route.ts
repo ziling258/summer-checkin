@@ -32,23 +32,24 @@ async function checkQuota(
   sourceName: string,
   incomingChars: number
 ): Promise<string | null> {
-  const [docCount, existing, totals] = await Promise.all([
-    prisma.knowledgeDoc.count({ where: { userId } }),
+  const [existing, totals] = await Promise.all([
     prisma.knowledgeDoc.findUnique({
       where: { userId_sourceName: { userId, sourceName } },
-      select: { id: true },
+      select: { content: true },
     }),
-    prisma.$queryRaw<Array<{ chars: number }>>`
-      SELECT COALESCE(SUM(LENGTH(content)), 0)::int AS chars
+    prisma.$queryRaw<Array<{ chars: number; docs: number }>>`
+      SELECT COALESCE(SUM(LENGTH(content)), 0)::int AS chars, COUNT(*)::int AS docs
       FROM knowledgedoc WHERE "userId" = ${userId}
     `,
   ]);
 
+  const docCount = Number(totals[0]?.docs ?? 0);
   if (!existing && docCount >= MAX_DOCS_PER_USER) {
     return `知识库文档数已达上限（${MAX_DOCS_PER_USER} 篇），请先删除不用的文档再上传`;
   }
 
-  const used = Number(totals[0]?.chars ?? 0);
+  // 同名覆盖：先扣掉旧正文再算，否则「原样重传」也会被判超限
+  const used = Math.max(0, Number(totals[0]?.chars ?? 0) - (existing?.content.length ?? 0));
   if (used + incomingChars > MAX_TOTAL_CHARS) {
     const wan = (n: number) => (n / 10000).toFixed(0);
     return `知识库容量已满（已用 ${wan(used)} 万字 / 上限 ${wan(MAX_TOTAL_CHARS)} 万字），请先删除不用的文档`;
@@ -150,9 +151,9 @@ export async function POST(request: NextRequest) {
       try {
         text = await extractPdfFromFile(file);
         sourceType = "pdf";
-      } catch (err: any) {
+      } catch (err) {
         return NextResponse.json(
-          { error: `PDF 文本提取失败: ${err.message}` },
+          { error: `PDF 文本提取失败: ${errorMessage(err)}` },
           { status: 400 }
         );
       }
@@ -161,9 +162,9 @@ export async function POST(request: NextRequest) {
       try {
         text = await extractDocxFromFile(file);
         sourceType = "docx";
-      } catch (err: any) {
+      } catch (err) {
         return NextResponse.json(
-          { error: `Word 文本提取失败: ${err.message}` },
+          { error: `Word 文本提取失败: ${errorMessage(err)}` },
           { status: 400 }
         );
       }
@@ -225,6 +226,13 @@ export async function POST(request: NextRequest) {
 }
 
 // ---- PDF / Word 提取（Python 脚本）----
+
+/** 把 unknown 形式的异常转成可展示的文案（子进程的 stderr 可能很长，截断到 300 字） */
+function errorMessage(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err);
+  return raw.trim().slice(0, 300) || "未知错误";
+}
+
 async function extractViaPython(
   file: File,
   scriptName: string,

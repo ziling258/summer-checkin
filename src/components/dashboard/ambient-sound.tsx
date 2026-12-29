@@ -10,8 +10,10 @@ const SCENE_AUDIO_SRC: Record<SceneType, string | null> = {
   cloud: "/rain.mp3", // 暖云暂未配音频，保持静默
 };
 
-function SpeakerIcon() {
-  return (
+/** 默认音量。audio 实例创建与初始 state 必须用同一个值，避免首帧音量不一致 */
+const DEFAULT_VOLUME = 0.3;
+
+function SpeakerIcon() {  return (
     <svg className="h-4 w-4" viewBox="0 0 256 256" fill="currentColor">
       <path d="M155.51 24.81a8 8 0 0 0-8.42.88L77.25 80H32a16 16 0 0 0-16 16v64a16 16 0 0 0 16 16h45.25l69.84 54.31A8 8 0 0 0 160 224V32a8 8 0 0 0-4.49-7.19ZM144 207.64l-57.09-44.4A8 8 0 0 0 82 160H32V96h50a8 8 0 0 0 4.91-1.76L144 48.36ZM211.19 76.7a8 8 0 1 0-10.38 12.18A67.46 67.46 0 0 1 212 144a67.46 67.46 0 0 1-11.19 55.12 8 8 0 1 0 10.38 12.18A83.45 83.45 0 0 0 228 144a83.45 83.45 0 0 0-16.81-67.3Z" />
     </svg>
@@ -49,12 +51,10 @@ function playWithUserGestureFallback(audio: HTMLAudioElement) {
 export function AmbientSound() {
   const { scene } = useScene();
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const [volume, setVolume] = useState(0.3);
+  const [volume, setVolume] = useState(DEFAULT_VOLUME);
   const [open, setOpen] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cleanupFallbackRef = useRef<(() => void) | null>(null);
-  const volumeRef = useRef(0.3);
-  volumeRef.current = volume;
   // 记录「离开页面前是否在播放」，回到页面时据此决定是否恢复
   const wasPlayingRef = useRef(false);
 
@@ -62,7 +62,7 @@ export function AmbientSound() {
   useEffect(() => {
     const audio = new Audio();
     audio.loop = true;
-    audio.volume = volumeRef.current;
+    audio.volume = DEFAULT_VOLUME;
     audio.preload = "auto";
     audioRef.current = audio;
     return () => {

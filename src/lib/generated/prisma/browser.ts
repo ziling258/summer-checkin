@@ -23,6 +23,17 @@ export * from './enums';
  */
 export type User = Prisma.UserModel
 /**
+ * Model UserApiConfig
+ * 用户自带的大模型 API 配置（BYOK）。
+ * 
+ * 为什么独立成表而不是加在 user 上：
+ * `user` 是被 better-auth 直接映射的会话主体，`session.user` 会随每次
+ * `getSession()` 一路带到客户端。密钥放在这里，就不会有任何一条路径
+ * 顺手把密文（更别说明文）返回给浏览器。
+ * 为什么只存一条：用户只有一个对话端点，不存在"多套配置切换"的需求。
+ */
+export type UserApiConfig = Prisma.UserApiConfigModel
+/**
  * Model Session
  * 
  */

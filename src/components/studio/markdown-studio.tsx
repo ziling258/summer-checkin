@@ -4,11 +4,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { useRouter } from "next/navigation";
 import {
   ArrowCounterClockwise,
-  ArrowsInSimple,
-  ArrowsOutSimple,
   CaretLeft,
   ChatCircleText,
-  Check,
   CheckCircle,
   CaretDown,
   DotsSixVertical,
@@ -35,7 +32,6 @@ import { extractHeadings } from "@/lib/studio/outline";
 import { useStudioTheme, type StudioPreset } from "./use-studio-theme";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import AccordionGallery, { type GalleryItem } from "./accordion-gallery";
-import type { BgGalleryItem } from "./bg-accordion-gallery";
 import { driver, type DriveStep } from "driver.js";
 import "driver.js/dist/driver.css";
 import "@/styles/onboarding.css";
@@ -185,7 +181,7 @@ export function MarkdownStudio({
   const [panelOrder, setPanelOrder] = useState<PanelKey[]>(
     aiEnabled ? ["outline", "editor", "ai"] : ["outline", "editor"]
   );
-  const [draggingKey, setDraggingKey] = useState<PanelKey | null>(null);
+  const draggingKeyRef = useRef<PanelKey | null>(null);
   const panelOrderRef = useRef(panelOrder);
   const panelElRefs = useRef<Partial<Record<PanelKey, HTMLElement | null>>>({});
   const firstRectsRef = useRef<Partial<Record<PanelKey, DOMRect | null>>>({});
@@ -211,14 +207,15 @@ export function MarkdownStudio({
     onSaveRef.current = onSave;
   });
 
-  useEffect(() => {
-    if (!aiEnabled) {
-      setAiOpen(false);
-      setAiExpanded(false);
-      setPanelOrder((prev) => prev.filter((k) => k !== "ai"));
-      if (mobileTab === "ai") setMobileTab("doc");
-    }
-  }, [aiEnabled, mobileTab]);
+  // AI 被关闭（只读 / 分享视图）时收起 AI 面板，并把 mobileTab 从 "ai" 拨回文档。
+  // 用「渲染期派生」而不是 effect：effect 里 setState 会多渲染一帧，
+  // 这一帧里 mobileTab 还是 "ai"、面板却已隐藏，界面会出现空白闪动。
+  if (!aiEnabled) {
+    if (aiOpen) setAiOpen(false);
+    if (aiExpanded) setAiExpanded(false);
+    if (panelOrder.includes("ai")) setPanelOrder((prev) => prev.filter((k) => k !== "ai"));
+    if (mobileTab === "ai") setMobileTab("doc");
+  }
 
   // ── 文档工作台小指南：介绍工具栏/目录/AI 三栏与拖拽换位 ──
   // 独立于站外全站引导；进入自动播放一次，顶栏「小指南」可随时重看。
@@ -465,9 +462,11 @@ export function MarkdownStudio({
   }
 
   // 三栏拖拽排序（pointer 事件，丝滑无卡顿）
+  // draggingKey 只在拖拽期间置位、拖完立刻清空，不参与渲染，故用 ref 而不是 state，
+  // 避免拖拽过程中每一次 pointermove 都触发一次重渲染。
   function startPanelDrag(e: ReactPointerEvent, key: PanelKey) {
     e.preventDefault();
-    setDraggingKey(key);
+    draggingKeyRef.current = key;
     let lastX = e.clientX;
     const onMove = (ev: PointerEvent) => {
       const dx = ev.clientX - lastX;
@@ -486,7 +485,7 @@ export function MarkdownStudio({
       setPanelOrder(next);
     };
     const onUp = () => {
-      setDraggingKey(null);
+      draggingKeyRef.current = null;
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
     };
@@ -1058,7 +1057,7 @@ function StudioOpacityRange({
             value={value}
             onChange={(e) => onChange(Number(e.target.value))}
             className="studio-opacity-range"
-            style={{ ["--val" as any]: `${fillPercent}%` }}
+            style={{ "--val": `${fillPercent}%` } as React.CSSProperties}
             aria-label={label}
           />
         }

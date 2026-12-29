@@ -38,8 +38,46 @@ model User {
   knowledgeDocs   KnowledgeDoc[]
   chatMessages    ChatMessage[]
   tokenUsages     TokenUsage[]
+  apiConfig       UserApiConfig?
 
   @@map("user")
+}
+
+/// 用户自带的大模型 API 配置（BYOK）。
+///
+/// 为什么独立成表而不是加在 user 上：
+///   `user` 是被 better-auth 直接映射的会话主体，`session.user` 会随每次
+///   `getSession()` 一路带到客户端。密钥放在这里，就不会有任何一条路径
+///   顺手把密文（更别说明文）返回给浏览器。
+/// 为什么只存一条：用户只有一个对话端点，不存在"多套配置切换"的需求。
+model UserApiConfig {
+  userId      String   @id
+  /// 对话与工具调用的 OpenAI 兼容端点，例如 https://api.deepseek.com/v1
+  baseUrl     String
+  /// 模型名，原样传给服务端，例如 deepseek-flash / qwen-plus
+  model       String
+  /// AES-256-GCM 密文，格式 `v1:iv:tag:ciphertext`（base64）。
+  /// 由 AUTH_SECRET 派生密钥，见 src/lib/crypto.ts
+  apiKeyCipher String
+  /// 密钥末四位，用于界面回显（"已配置 sk-****abcd"），明文不落库
+  keyHint     String
+  /// 轻量任务（标题 / 记忆提取 / 计划拆分 / 聊天室）发送
+  /// `thinking:{type:"disabled"}` 关闭思考。只有 DeepSeek 系认这个字段，
+  /// 其余服务收到未知字段会直接 400，所以默认关闭、由用户按自己端点勾选。
+  disableThinking Boolean @default(false)
+  /// 复杂任务（agent / 文档工作室）发送 `reasoning_effort:"high"`。
+  /// 同理，非推理模型（gpt-4o 等）收到这个参数会 400，默认关闭。
+  sendReasoningEffort Boolean @default(false)
+  /// 最近一次连通性测试结果，仅用于界面展示，不参与调用逻辑
+  lastTestedAt DateTime?
+  lastTestOk   Boolean?
+  lastTestError String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("userapiconfig")
 }
 
 model Session {
@@ -299,8 +337,12 @@ model AgentApproval {
 
 model AgentToolCall {
   id             String    @id @default(cuid())
-  runId          String
+  // runId 可空：聊天里的工具调用（/api/ai 的 Tool Loop）没有 AgentRun，
+  // 用 conversationId 归属。两个入口共用一张审计表。
+  runId          String?
+  conversationId String?
   stepId         String?
+  stepNumber     Int?
   toolName       String
   status         String    @default("pending")
   idempotencyKey String?   @unique
@@ -311,11 +353,13 @@ model AgentToolCall {
   completedAt    DateTime?
   createdAt      DateTime  @default(now())
 
-  run  AgentRun   @relation(fields: [runId], references: [id], onDelete: Cascade)
+  run  AgentRun?  @relation(fields: [runId], references: [id], onDelete: Cascade)
   step AgentStep? @relation(fields: [stepId], references: [id])
 
   @@index([runId, status])
   @@index([runId, toolName])
+  @@index([conversationId, createdAt])
+  @@index([toolName, createdAt])
   @@map("agenttoolcall")
 }
 

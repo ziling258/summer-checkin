@@ -184,12 +184,13 @@ export async function deleteNotification(
   userId: string
 ): Promise<boolean> {
   try {
-    await prisma.notification.delete({
-      where: { id: notificationId },
+    // 必须带 userId 一起删：只按 id 删的话，任何登录用户只要猜到/拿到 id
+    // 就能删掉别人的通知（IDOR）。deleteMany 在条件不匹配时返回 count=0，
+    // 既不报错也不会误删。
+    const result = await prisma.notification.deleteMany({
+      where: { id: notificationId, userId },
     });
-    // 所有权校验：Prisma 会抛异常如果 userId 不匹配？
-    // 上面用 delete（不是 deleteMany）如果记录不存在也会抛异常
-    return true;
+    return result.count > 0;
   } catch {
     return false;
   }

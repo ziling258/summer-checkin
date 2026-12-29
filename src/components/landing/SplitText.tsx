@@ -1,12 +1,35 @@
-"use client";
+﻿"use client";
 
-import { useRef, useEffect, useState } from "react";
+import { useRef, useEffect, useSyncExternalStore } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText as GSAPSplitText } from "gsap/SplitText";
 import { useGSAP } from "@gsap/react";
 
 gsap.registerPlugin(ScrollTrigger, GSAPSplitText, useGSAP);
+
+/**
+ * 瀛椾綋灏辩华鐘舵€佹槸涓€涓€屽閮ㄧ姸鎬併€嶏紙document.fonts锛夛紝涓嶆槸缁勪欢鍐呴儴鐘舵€併€?
+ * 鐢?useSyncExternalStore 璁㈤槄瀹冿紝鑰屼笉鏄?useEffect 閲?setState锛?
+ * 鍚庤€呬細鍦ㄦ寕杞藉悗澶氭覆鏌撲竴娆★紝`loadingdone` 涔熸湭蹇呰Е鍙戯紝
+ * 鑰屼笖 react-hooks/set-state-in-effect 浼氭姤璀︺€?
+ */
+function subscribeFonts(onChange: () => void): () => void {
+  if (typeof document === "undefined" || !document.fonts) return () => { };
+  const fonts = document.fonts;
+  fonts.addEventListener("loadingdone", onChange);
+  // ready 鍙湪銆屽綋鍓嶆墍鏈夊緟鍔犺浇瀛椾綋銆嶅畬鎴愬悗 resolve 涓€娆★紝浣滀负鍏滃簳鐩戝惉
+  void fonts.ready.then(onChange).catch(() => { });
+  return () => fonts.removeEventListener("loadingdone", onChange);
+}
+
+function getFontsLoaded(): boolean {
+  if (typeof document === "undefined" || !document.fonts) return false;
+  return document.fonts.status === "loaded";
+}
+
+/** 鏈嶅姟绔覆鏌撴椂瀛椾綋涓€瀹氳繕娌″姞杞斤紝鍏堟寜 false 杈撳嚭锛屽鎴风鎺ョ鍚庡啀鍒囧埌鐪熷疄鐘舵€?*/
+const getServerFontsLoaded = () => false;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type ElWithInstance = HTMLElement & { _rbsplitInstance?: any };
@@ -45,22 +68,16 @@ export default function SplitText({
   const ref = useRef<HTMLElement>(null);
   const animationCompletedRef = useRef(false);
   const onCompleteRef = useRef(onLetterAnimationComplete);
-  const [fontsLoaded, setFontsLoaded] = useState(false);
+  const fontsLoaded = useSyncExternalStore(
+    subscribeFonts,
+    getFontsLoaded,
+    getServerFontsLoaded
+  );
 
   // Keep callback ref updated
   useEffect(() => {
     onCompleteRef.current = onLetterAnimationComplete;
   }, [onLetterAnimationComplete]);
-
-  useEffect(() => {
-    if (document.fonts.status === "loaded") {
-      setFontsLoaded(true);
-    } else {
-      document.fonts.ready.then(() => {
-        setFontsLoaded(true);
-      });
-    }
-  }, []);
 
   useGSAP(
     () => {
@@ -72,7 +89,7 @@ export default function SplitText({
       if (el._rbsplitInstance) {
         try {
           el._rbsplitInstance.revert();
-        } catch (_) {
+        } catch {
           /* noop */
         }
         el._rbsplitInstance = undefined;
@@ -143,7 +160,7 @@ export default function SplitText({
         });
         try {
           splitInstance.revert();
-        } catch (_) {
+        } catch {
           /* noop */
         }
         el._rbsplitInstance = undefined;

@@ -197,13 +197,18 @@ export async function getDecisionStats(userId: string): Promise<DecisionStats> {
     byStatus[d.status] = (byStatus[d.status] ?? 0) + 1;
   }
 
+  // 采纳率 = 已执行 / 已结算（executed + rejected）。
+  // 之前把 pending 也算进分子和分母，而 daily 系列的 pending 永远不会被推进，
+  // 导致「采纳率」恒为 100% —— 这个指标就没法看了。
+  // 现在只统计已经结算的决策；一条都没结算时返回 0（而不是 100）。
+  const settled = recentWeek.filter(
+    (d) => d.status === "executed" || d.status === "rejected"
+  );
   const recentRate =
-    recentWeek.length > 0
+    settled.length > 0
       ? Math.round(
-          (recentWeek.filter(
-            (d) => d.status === "executed" || d.status === "pending"
-          ).length /
-            recentWeek.length) *
+          (settled.filter((d) => d.status === "executed").length /
+            settled.length) *
             100
         )
       : 0;

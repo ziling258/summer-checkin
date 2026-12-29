@@ -40,6 +40,7 @@
 |---|---|
 | 🏝️ **学习小岛打卡** | 每日打卡签到，3D 学习岛屿随累计时长成长，连续天数 + 年度热力图实时更新 |
 | 🤖 **AI 原生智能体** | 分析学习数据生成个性化计划、文档自动拆任务、长期记忆、每周学习报告 |
+| 🔑 **用户自带 API** | 每个用户填自己的 OpenAI 兼容端点（Key 加密入库），部署方不承担任何 AI 费用 |
 | 📚 **知识库 RAG** | 上传 md / pdf / docx / txt，向量检索后基于你的文档回答 |
 | 💬 **实时聊天室** | WebSocket 群聊，支持引用回复，`@AI` 唤起 AI 伙伴流式回复（Markdown / 代码高亮）|
 | 🌿 **多场景主题 + 环境音** | 雨林 / 雪日 / 暖云一键换肤，自动配对应环境音，离开站点自动静音 |
@@ -83,7 +84,7 @@
 - **引用回复**：对任意消息回复，对方收到「某某某回复了你」的滚动感知提醒
 - `@AI` 唤起 AI 伙伴流式回复，内置「温柔宝」「嘴欠宝」两种人格，支持 Markdown 与代码高亮
 - 独立 WebSocket sidecar 进程承载，握手期 Cookie 鉴权，心跳保活 + 断线清理
-- AI 以虚拟用户身份入群，读取最近群聊上下文后流式回推，模型池 LOW 档自动降级并做 token 记账 / 限流
+- AI 以虚拟用户身份入群，读取最近群聊上下文后流式回推，用 @ 你的那位用户自己的 API Key 与模型，并做 token 记账 / 限流
 
 ### 👤 账号与头像
 - Better Auth 注册 / 登录 / 会话管理
@@ -102,7 +103,7 @@
 | 3D / 动效 | Three.js（react-three-fiber）、GSAP、Motion（按需动态加载）|
 | 后端 | Next.js API Routes、AI SDK、Prisma ORM |
 | 数据库 | PostgreSQL 16 + pgvector（向量检索）、Prisma |
-| AI | OpenAI 兼容 API，**模型池**多模型可配（默认 DeepSeek V4.1 Flash / `deepseek-flash`；High 档开思考、Low 档关思考，Embedding 走本地 bge）|
+| AI | **用户自带** OpenAI 兼容端点（BYOK）：每个用户在设置页填地址 / 模型名 / Key，AES-256-GCM 加密入库；向量化固定走本地 bge 容器 |
 | 实时 | WebSocket（`ws`）独立 sidecar 进程 |
 | 文件存储 | 阿里云 OSS（头像预签名直传）|
 | 可视化 | 自绘热力图 / 统计条（无第三方图表库）|
@@ -165,26 +166,30 @@ npm run ws:dev     # WebSocket sidecar（:3001，聊天室 + AI 依赖它）
 
 ## 🔑 环境变量
 
+> **关于 AI 的 Key**：对话模型与 Key **不是**环境变量，而是每个用户在
+> 「主页 → API 设置」里自己填的（地址 + 模型名 + Key，任何 OpenAI 兼容服务都行）。
+> 服务端用 AES-256-GCM 加密后存进 `userapiconfig` 表，密钥由 `BETTER_AUTH_SECRET` 派生。
+> 没配置的用户点开 AI 功能会被引导去设置页。详见 [docs/11-用户自带API.md](docs/11-用户自带API.md)。
+
 | 变量 | 说明 |
 |---|---|
 | `DATABASE_URL` | PostgreSQL 连接串 |
-| `AGNES_API_KEY` / `DASHSCOPE_API_KEY` | AI 对话 API Key（OpenAI 兼容；模型池优先读 `AGNES_*`，`DASHSCOPE_*` 兼容旧配置）|
-| `AGNES_BASE_URL` / `DASHSCOPE_BASE_URL` | 对话 API 地址（默认 `https://api.agnes-ai.cn/v1` 中国站）|
-| `DASHSCOPE_MODEL` | 对话模型（默认 `agnes-2.5-flash`）|
-| `DEEPSEEK_API_KEY` / `BASE_URL` | DeepSeek 对话（OpenAI 兼容，模型池 HIGH/LOW 首位）|
-| `EMBEDDING_PROVIDER` | 向量化来源：`local`（默认，走 embedding 容器）/ `aliyun`（需有效 key）|
+| `POSTGRES_PASSWORD` | 容器内 Postgres 密码（须与 `DATABASE_URL` 中的一致）|
+| `TZ` | 容器时区（默认 `Asia/Shanghai`；不设会让打卡归属、额度重置、周报星期整体偏 8 小时）|
 | `LOCAL_EMBEDDING_BASE_URL` | 本地向量服务地址（默认 `http://embedding:8765/v1`）|
-| `EMBEDDING_API_KEY` / `MODEL` / `BASE_URL` | 仅 `EMBEDDING_PROVIDER=aliyun` 时使用（默认阿里百炼）|
-| `AI_TOKEN_LIMIT` | 每用户每日 token 上限（0 = 不限，默认 200000）|
+| `EMBEDDING_MODEL` | 本地向量模型名（默认 `bge-small-zh-v1.5`，512 维）|
+| `AI_TOKEN_LIMIT` | 每用户每日 token 上限（0 = 不限，默认 200000）——这是给用户自己的刹车，防止意外刷穿余额 |
 | `ALLOW_SIGNUP` | 自助注册开关（默认 `false`；无邮件服务无法验证邮箱，开号用脚本）|
 | `KNOWLEDGE_MAX_DOCS` / `KNOWLEDGE_MAX_CHARS` | 知识库每用户配额（默认 100 篇 / 500 万字）|
-| `BETTER_AUTH_SECRET` | 会话签名密钥（`openssl rand -base64 32`）|
+| `WS_PORT` | WebSocket sidecar 端口（默认 3001）|
+| `BETTER_AUTH_SECRET` | 会话签名密钥（`openssl rand -base64 32`）**同时用作 API Key 加密的密钥派生源**，换过之后旧密文失效，用户需要重填 Key |
 | `BETTER_AUTH_URL` | 登录回调地址（部署时 = 公网访问地址，不带端口）|
 | `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` | Server Actions 加密密钥（`openssl rand -hex 32`）|
 | `OSS_ACCESS_KEY_ID` / `SECRET` | 阿里云 OSS 凭证（头像直传）|
 | `OSS_BUCKET` / `REGION` / `PUBLIC_BASE_URL` | OSS Bucket 配置 |
 | `CRON_SECRET` | agent 定时接口 Bearer 鉴权（服务器本地维护，勿整包覆盖 .env）|
 | `AGENT_CRON` / `BACKUP_CRON` | 调度容器的 cron 表达式（默认每天 08:00 / 03:30，按 Asia/Shanghai）|
+| `AGENT_CRON_CONCURRENCY` / `AGENT_CRON_TIME_BUDGET_MS` | 每日 Agent 批量跑的并发数与时间预算（默认 3 / 45000）|
 
 ## 📁 项目结构
 
@@ -218,7 +223,7 @@ npm run ws:dev     # WebSocket sidecar（:3001，聊天室 + AI 依赖它）
 
 ## 🗄 数据模型
 
-27 张表，按模块分组：
+29 张表，按模块分组：
 
 | 模块 | 表 |
 |---|---|
@@ -300,15 +305,10 @@ docker compose exec embedding python -c \
   "import urllib.request;print(urllib.request.urlopen('http://127.0.0.1:8765/health').read().decode())"
 ```
 
-如果想改用云端向量模型（例如阿里云百炼 `text-embedding-v4`，1024 维）：
-
-```bash
-EMBEDDING_PROVIDER=aliyun
-EMBEDDING_API_KEY=sk-xxx
-```
-
-> ⚠️ 两种来源维度不同（512 vs 1024）。切换后必须清空 `documentchunk` 重新上传，
-> 否则新旧向量维度不一致，余弦相似度恒为 0，检索会「不报错但什么都搜不到」。
+向量化固定走本地容器，不跟随用户的对话配置：不同厂商的向量维度不同（512 / 1024 / 1536），
+一旦混用，余弦相似度会因长度不等直接返回 0，检索会「不报错但什么都搜不到」。
+所以 `EMBEDDING_MODEL` 只允许在同一个本地模型目录内换（仍是 512 维），换掉之后需要清空
+`documentchunk` 重新上传。
 
 ## ❓ 常见问题
 
@@ -328,8 +328,12 @@ EMBEDDING_API_KEY=sk-xxx
 按顺序查三件事：
 1. `docker compose ps embedding` 是否 healthy —— 模型没加载完时上传会明确报错，不会静默成功；
 2. `docker compose logs embedding` 是否出现 `dim=512`：
-3. 如果换过 `EMBEDDING_PROVIDER`，旧向量的维度与新模型不一致（512 vs 1024），
-   余弦相似度会恒为 0。清空 `documentchunk` 后重新上传即可。
+3. 如果换过 `EMBEDDING_MODEL`，旧向量的维度与新模型不一致，余弦相似度会恒为 0。
+   清空 `documentchunk` 后重新上传即可。
+
+**AI 功能提示"还没有配置自己的 API"？**
+去「主页 → API 设置」填你的接口地址、模型名和 Key。任何兼容 OpenAI 协议的服务都行，
+填完点「测试连接」当场验一次。Key 加密存在你自己账号下，管理员也看不到明文。
 
 ## 🗺 路线图
 

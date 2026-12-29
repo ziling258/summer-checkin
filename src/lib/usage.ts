@@ -5,6 +5,11 @@ import { startOfDay } from "date-fns";
 // 用户每日 AI token 用量与限额
 // 模型池（completionsWithFallback / streamTextWithFallback）统一记账；
 // 交互式面（agent / studio / 聊天室）超限抛 UsageLimitError，后端返回友好提示。
+//
+// 注意语义：现在是用户自带 Key（BYOK），花的不是部署方的钱。
+// 所以这套限额不再是「别把站长的额度用光」，而是**给用户自己的一道刹车**——
+// 万一哪天 prompt 写岔了、工具调用进了死循环，不至于一夜之间把账号余额刷穿。
+// 默认 20 万 token/天，AI_TOKEN_LIMIT=0 可关掉。
 // ============================================================
 
 /** 余额不足或每日精力用完时的统一回复文案 */

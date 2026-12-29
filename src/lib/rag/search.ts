@@ -10,7 +10,7 @@
 
 import { embedText } from "./client";
 import { rerank } from "./client";
-import { searchSimilarChunks, type DocChunk } from "./retriever";
+import { searchSimilarChunks } from "./retriever";
 
 // ---- 结果类型 ----
 
@@ -67,17 +67,18 @@ export async function searchKnowledge(
 
   const documents = recalled.map((c) => c.content);
 
-  let reranked: DocChunk[];
   try {
     const rerankResult = await rerank(query, documents);
 
-    // 按重排分数重新排序
-    reranked = rerankResult.indices.slice(0, finalTopN).map((idx) => ({
-      ...recalled[idx],
-    }));
-
-    // 附加重排分数
-    const rerankScores = rerankResult.scores;
+    // rerank() 返回的 scores 与 indices 是同一组"已按分数降序"的平行数组：
+    // scores[i] 对应 recalled[indices[i]]。所以第 i 个结果的分数就是 scores[i]，
+    // 之前写成 scores[indices[i]] 是拿"原始下标"去索引"已排序的分数数组"，张冠李戴。
+    const picked = rerankResult.indices
+      .slice(0, finalTopN)
+      .map((idx, rank) => ({
+        chunk: recalled[idx],
+        score: rerankResult.scores[rank] ?? 0,
+      }));
 
     console.log(
       `[Search] 召回 ${recalled.length}/${totalChunks} → 重排 → Top-${finalTopN}`
@@ -85,11 +86,11 @@ export async function searchKnowledge(
 
     return {
       query,
-      results: reranked.map((c, i) => ({
-        content: c.content,
-        sourceName: c.sourceName,
-        score: rerankScores[rerankResult.indices[i]] ?? 0,
-        chunkIndex: c.chunkIndex,
+      results: picked.map((p) => ({
+        content: p.chunk.content,
+        sourceName: p.chunk.sourceName,
+        score: p.score,
+        chunkIndex: p.chunk.chunkIndex,
       })),
       searchedChunks: totalChunks,
     };
@@ -99,7 +100,7 @@ export async function searchKnowledge(
 
     return {
       query,
-      results: recalled.slice(0, finalTopN).map((c, i) => ({
+      results: recalled.slice(0, finalTopN).map((c) => ({
         content: c.content,
         sourceName: c.sourceName,
         score: 0, // 无重排分数

@@ -241,6 +241,7 @@ export type UserWhereInput = {
   knowledgeDocs?: Prisma.KnowledgeDocListRelationFilter
   chatMessages?: Prisma.ChatMessageListRelationFilter
   tokenUsages?: Prisma.TokenUsageListRelationFilter
+  apiConfig?: Prisma.XOR<Prisma.UserApiConfigNullableScalarRelationFilter, Prisma.UserApiConfigWhereInput> | null
 }
 
 export type UserOrderByWithRelationInput = {
@@ -273,6 +274,7 @@ export type UserOrderByWithRelationInput = {
   knowledgeDocs?: Prisma.KnowledgeDocOrderByRelationAggregateInput
   chatMessages?: Prisma.ChatMessageOrderByRelationAggregateInput
   tokenUsages?: Prisma.TokenUsageOrderByRelationAggregateInput
+  apiConfig?: Prisma.UserApiConfigOrderByWithRelationInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -308,6 +310,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   knowledgeDocs?: Prisma.KnowledgeDocListRelationFilter
   chatMessages?: Prisma.ChatMessageListRelationFilter
   tokenUsages?: Prisma.TokenUsageListRelationFilter
+  apiConfig?: Prisma.XOR<Prisma.UserApiConfigNullableScalarRelationFilter, Prisma.UserApiConfigWhereInput> | null
 }, "id" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -372,6 +375,7 @@ export type UserCreateInput = {
   knowledgeDocs?: Prisma.KnowledgeDocCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -404,6 +408,7 @@ export type UserUncheckedCreateInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageUncheckedCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageUncheckedCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -436,6 +441,7 @@ export type UserUpdateInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -468,6 +474,7 @@ export type UserUncheckedUpdateInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUncheckedUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUncheckedUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -572,6 +579,20 @@ export type NullableStringFieldUpdateOperationsInput = {
 
 export type DateTimeFieldUpdateOperationsInput = {
   set?: Date | string
+}
+
+export type UserCreateNestedOneWithoutApiConfigInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutApiConfigInput, Prisma.UserUncheckedCreateWithoutApiConfigInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutApiConfigInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutApiConfigNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutApiConfigInput, Prisma.UserUncheckedCreateWithoutApiConfigInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutApiConfigInput
+  upsert?: Prisma.UserUpsertWithoutApiConfigInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutApiConfigInput, Prisma.UserUpdateWithoutApiConfigInput>, Prisma.UserUncheckedUpdateWithoutApiConfigInput>
 }
 
 export type UserCreateNestedOneWithoutSessionsInput = {
@@ -830,6 +851,150 @@ export type UserUpdateOneRequiredWithoutTokenUsagesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutTokenUsagesInput, Prisma.UserUpdateWithoutTokenUsagesInput>, Prisma.UserUncheckedUpdateWithoutTokenUsagesInput>
 }
 
+export type UserCreateWithoutApiConfigInput = {
+  id?: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  password?: string | null
+  bio?: string | null
+  theme?: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  plans?: Prisma.PlanCreateNestedManyWithoutUserInput
+  checkins?: Prisma.CheckinCreateNestedManyWithoutUserInput
+  studyRecords?: Prisma.StudyRecordCreateNestedManyWithoutUserInput
+  aiHistories?: Prisma.AIHistoryCreateNestedManyWithoutUserInput
+  memories?: Prisma.UserMemoryCreateNestedManyWithoutUserInput
+  conversations?: Prisma.ConversationCreateNestedManyWithoutUserInput
+  planTasks?: Prisma.PlanTaskCreateNestedManyWithoutUserInput
+  agentRuns?: Prisma.AgentRunCreateNestedManyWithoutUserInput
+  decisions?: Prisma.AgentDecisionCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  schedules?: Prisma.AgentScheduleCreateNestedManyWithoutUserInput
+  todos?: Prisma.TodoCreateNestedManyWithoutUserInput
+  docs?: Prisma.DocumentCreateNestedManyWithoutUserInput
+  documents?: Prisma.DocumentChunkCreateNestedManyWithoutUserInput
+  knowledgeDocs?: Prisma.KnowledgeDocCreateNestedManyWithoutUserInput
+  chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutUserInput
+  tokenUsages?: Prisma.TokenUsageCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutApiConfigInput = {
+  id?: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  password?: string | null
+  bio?: string | null
+  theme?: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  plans?: Prisma.PlanUncheckedCreateNestedManyWithoutUserInput
+  checkins?: Prisma.CheckinUncheckedCreateNestedManyWithoutUserInput
+  studyRecords?: Prisma.StudyRecordUncheckedCreateNestedManyWithoutUserInput
+  aiHistories?: Prisma.AIHistoryUncheckedCreateNestedManyWithoutUserInput
+  memories?: Prisma.UserMemoryUncheckedCreateNestedManyWithoutUserInput
+  conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutUserInput
+  planTasks?: Prisma.PlanTaskUncheckedCreateNestedManyWithoutUserInput
+  agentRuns?: Prisma.AgentRunUncheckedCreateNestedManyWithoutUserInput
+  decisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  schedules?: Prisma.AgentScheduleUncheckedCreateNestedManyWithoutUserInput
+  todos?: Prisma.TodoUncheckedCreateNestedManyWithoutUserInput
+  docs?: Prisma.DocumentUncheckedCreateNestedManyWithoutUserInput
+  documents?: Prisma.DocumentChunkUncheckedCreateNestedManyWithoutUserInput
+  knowledgeDocs?: Prisma.KnowledgeDocUncheckedCreateNestedManyWithoutUserInput
+  chatMessages?: Prisma.ChatMessageUncheckedCreateNestedManyWithoutUserInput
+  tokenUsages?: Prisma.TokenUsageUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutApiConfigInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutApiConfigInput, Prisma.UserUncheckedCreateWithoutApiConfigInput>
+}
+
+export type UserUpsertWithoutApiConfigInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutApiConfigInput, Prisma.UserUncheckedUpdateWithoutApiConfigInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutApiConfigInput, Prisma.UserUncheckedCreateWithoutApiConfigInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutApiConfigInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutApiConfigInput, Prisma.UserUncheckedUpdateWithoutApiConfigInput>
+}
+
+export type UserUpdateWithoutApiConfigInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  theme?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  plans?: Prisma.PlanUpdateManyWithoutUserNestedInput
+  checkins?: Prisma.CheckinUpdateManyWithoutUserNestedInput
+  studyRecords?: Prisma.StudyRecordUpdateManyWithoutUserNestedInput
+  aiHistories?: Prisma.AIHistoryUpdateManyWithoutUserNestedInput
+  memories?: Prisma.UserMemoryUpdateManyWithoutUserNestedInput
+  conversations?: Prisma.ConversationUpdateManyWithoutUserNestedInput
+  planTasks?: Prisma.PlanTaskUpdateManyWithoutUserNestedInput
+  agentRuns?: Prisma.AgentRunUpdateManyWithoutUserNestedInput
+  decisions?: Prisma.AgentDecisionUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  schedules?: Prisma.AgentScheduleUpdateManyWithoutUserNestedInput
+  todos?: Prisma.TodoUpdateManyWithoutUserNestedInput
+  docs?: Prisma.DocumentUpdateManyWithoutUserNestedInput
+  documents?: Prisma.DocumentChunkUpdateManyWithoutUserNestedInput
+  knowledgeDocs?: Prisma.KnowledgeDocUpdateManyWithoutUserNestedInput
+  chatMessages?: Prisma.ChatMessageUpdateManyWithoutUserNestedInput
+  tokenUsages?: Prisma.TokenUsageUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutApiConfigInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  theme?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  plans?: Prisma.PlanUncheckedUpdateManyWithoutUserNestedInput
+  checkins?: Prisma.CheckinUncheckedUpdateManyWithoutUserNestedInput
+  studyRecords?: Prisma.StudyRecordUncheckedUpdateManyWithoutUserNestedInput
+  aiHistories?: Prisma.AIHistoryUncheckedUpdateManyWithoutUserNestedInput
+  memories?: Prisma.UserMemoryUncheckedUpdateManyWithoutUserNestedInput
+  conversations?: Prisma.ConversationUncheckedUpdateManyWithoutUserNestedInput
+  planTasks?: Prisma.PlanTaskUncheckedUpdateManyWithoutUserNestedInput
+  agentRuns?: Prisma.AgentRunUncheckedUpdateManyWithoutUserNestedInput
+  decisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  schedules?: Prisma.AgentScheduleUncheckedUpdateManyWithoutUserNestedInput
+  todos?: Prisma.TodoUncheckedUpdateManyWithoutUserNestedInput
+  docs?: Prisma.DocumentUncheckedUpdateManyWithoutUserNestedInput
+  documents?: Prisma.DocumentChunkUncheckedUpdateManyWithoutUserNestedInput
+  knowledgeDocs?: Prisma.KnowledgeDocUncheckedUpdateManyWithoutUserNestedInput
+  chatMessages?: Prisma.ChatMessageUncheckedUpdateManyWithoutUserNestedInput
+  tokenUsages?: Prisma.TokenUsageUncheckedUpdateManyWithoutUserNestedInput
+}
+
 export type UserCreateWithoutSessionsInput = {
   id?: string
   name: string
@@ -859,6 +1024,7 @@ export type UserCreateWithoutSessionsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -890,6 +1056,7 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageUncheckedCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageUncheckedCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -937,6 +1104,7 @@ export type UserUpdateWithoutSessionsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -968,6 +1136,7 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUncheckedUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUncheckedUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAccountsInput = {
@@ -999,6 +1168,7 @@ export type UserCreateWithoutAccountsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAccountsInput = {
@@ -1030,6 +1200,7 @@ export type UserUncheckedCreateWithoutAccountsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageUncheckedCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageUncheckedCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAccountsInput = {
@@ -1077,6 +1248,7 @@ export type UserUpdateWithoutAccountsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAccountsInput = {
@@ -1108,6 +1280,7 @@ export type UserUncheckedUpdateWithoutAccountsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUncheckedUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUncheckedUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutPlansInput = {
@@ -1139,6 +1312,7 @@ export type UserCreateWithoutPlansInput = {
   knowledgeDocs?: Prisma.KnowledgeDocCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutPlansInput = {
@@ -1170,6 +1344,7 @@ export type UserUncheckedCreateWithoutPlansInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageUncheckedCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageUncheckedCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutPlansInput = {
@@ -1217,6 +1392,7 @@ export type UserUpdateWithoutPlansInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPlansInput = {
@@ -1248,6 +1424,7 @@ export type UserUncheckedUpdateWithoutPlansInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUncheckedUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUncheckedUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutPlanTasksInput = {
@@ -1279,6 +1456,7 @@ export type UserCreateWithoutPlanTasksInput = {
   knowledgeDocs?: Prisma.KnowledgeDocCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutPlanTasksInput = {
@@ -1310,6 +1488,7 @@ export type UserUncheckedCreateWithoutPlanTasksInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageUncheckedCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageUncheckedCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutPlanTasksInput = {
@@ -1357,6 +1536,7 @@ export type UserUpdateWithoutPlanTasksInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPlanTasksInput = {
@@ -1388,6 +1568,7 @@ export type UserUncheckedUpdateWithoutPlanTasksInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUncheckedUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUncheckedUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutTodosInput = {
@@ -1419,6 +1600,7 @@ export type UserCreateWithoutTodosInput = {
   knowledgeDocs?: Prisma.KnowledgeDocCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutTodosInput = {
@@ -1450,6 +1632,7 @@ export type UserUncheckedCreateWithoutTodosInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageUncheckedCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageUncheckedCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutTodosInput = {
@@ -1497,6 +1680,7 @@ export type UserUpdateWithoutTodosInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutTodosInput = {
@@ -1528,6 +1712,7 @@ export type UserUncheckedUpdateWithoutTodosInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUncheckedUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUncheckedUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutCheckinsInput = {
@@ -1559,6 +1744,7 @@ export type UserCreateWithoutCheckinsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCheckinsInput = {
@@ -1590,6 +1776,7 @@ export type UserUncheckedCreateWithoutCheckinsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageUncheckedCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageUncheckedCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCheckinsInput = {
@@ -1637,6 +1824,7 @@ export type UserUpdateWithoutCheckinsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCheckinsInput = {
@@ -1668,6 +1856,7 @@ export type UserUncheckedUpdateWithoutCheckinsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUncheckedUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUncheckedUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutStudyRecordsInput = {
@@ -1699,6 +1888,7 @@ export type UserCreateWithoutStudyRecordsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutStudyRecordsInput = {
@@ -1730,6 +1920,7 @@ export type UserUncheckedCreateWithoutStudyRecordsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageUncheckedCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageUncheckedCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutStudyRecordsInput = {
@@ -1777,6 +1968,7 @@ export type UserUpdateWithoutStudyRecordsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutStudyRecordsInput = {
@@ -1808,6 +2000,7 @@ export type UserUncheckedUpdateWithoutStudyRecordsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUncheckedUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUncheckedUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutConversationsInput = {
@@ -1839,6 +2032,7 @@ export type UserCreateWithoutConversationsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutConversationsInput = {
@@ -1870,6 +2064,7 @@ export type UserUncheckedCreateWithoutConversationsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageUncheckedCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageUncheckedCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutConversationsInput = {
@@ -1917,6 +2112,7 @@ export type UserUpdateWithoutConversationsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutConversationsInput = {
@@ -1948,6 +2144,7 @@ export type UserUncheckedUpdateWithoutConversationsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUncheckedUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUncheckedUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAgentRunsInput = {
@@ -1979,6 +2176,7 @@ export type UserCreateWithoutAgentRunsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAgentRunsInput = {
@@ -2010,6 +2208,7 @@ export type UserUncheckedCreateWithoutAgentRunsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageUncheckedCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageUncheckedCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAgentRunsInput = {
@@ -2057,6 +2256,7 @@ export type UserUpdateWithoutAgentRunsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAgentRunsInput = {
@@ -2088,6 +2288,7 @@ export type UserUncheckedUpdateWithoutAgentRunsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUncheckedUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUncheckedUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutDecisionsInput = {
@@ -2119,6 +2320,7 @@ export type UserCreateWithoutDecisionsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutDecisionsInput = {
@@ -2150,6 +2352,7 @@ export type UserUncheckedCreateWithoutDecisionsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageUncheckedCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageUncheckedCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutDecisionsInput = {
@@ -2197,6 +2400,7 @@ export type UserUpdateWithoutDecisionsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutDecisionsInput = {
@@ -2228,6 +2432,7 @@ export type UserUncheckedUpdateWithoutDecisionsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUncheckedUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUncheckedUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutMemoriesInput = {
@@ -2259,6 +2464,7 @@ export type UserCreateWithoutMemoriesInput = {
   knowledgeDocs?: Prisma.KnowledgeDocCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutMemoriesInput = {
@@ -2290,6 +2496,7 @@ export type UserUncheckedCreateWithoutMemoriesInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageUncheckedCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageUncheckedCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutMemoriesInput = {
@@ -2337,6 +2544,7 @@ export type UserUpdateWithoutMemoriesInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMemoriesInput = {
@@ -2368,6 +2576,7 @@ export type UserUncheckedUpdateWithoutMemoriesInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUncheckedUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUncheckedUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAiHistoriesInput = {
@@ -2399,6 +2608,7 @@ export type UserCreateWithoutAiHistoriesInput = {
   knowledgeDocs?: Prisma.KnowledgeDocCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAiHistoriesInput = {
@@ -2430,6 +2640,7 @@ export type UserUncheckedCreateWithoutAiHistoriesInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageUncheckedCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageUncheckedCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAiHistoriesInput = {
@@ -2477,6 +2688,7 @@ export type UserUpdateWithoutAiHistoriesInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAiHistoriesInput = {
@@ -2508,6 +2720,7 @@ export type UserUncheckedUpdateWithoutAiHistoriesInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUncheckedUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUncheckedUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutDocsInput = {
@@ -2539,6 +2752,7 @@ export type UserCreateWithoutDocsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutDocsInput = {
@@ -2570,6 +2784,7 @@ export type UserUncheckedCreateWithoutDocsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageUncheckedCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageUncheckedCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutDocsInput = {
@@ -2617,6 +2832,7 @@ export type UserUpdateWithoutDocsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutDocsInput = {
@@ -2648,6 +2864,7 @@ export type UserUncheckedUpdateWithoutDocsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUncheckedUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUncheckedUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutDocumentsInput = {
@@ -2679,6 +2896,7 @@ export type UserCreateWithoutDocumentsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutDocumentsInput = {
@@ -2710,6 +2928,7 @@ export type UserUncheckedCreateWithoutDocumentsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageUncheckedCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageUncheckedCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutDocumentsInput = {
@@ -2757,6 +2976,7 @@ export type UserUpdateWithoutDocumentsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutDocumentsInput = {
@@ -2788,6 +3008,7 @@ export type UserUncheckedUpdateWithoutDocumentsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUncheckedUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUncheckedUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutKnowledgeDocsInput = {
@@ -2819,6 +3040,7 @@ export type UserCreateWithoutKnowledgeDocsInput = {
   documents?: Prisma.DocumentChunkCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutKnowledgeDocsInput = {
@@ -2850,6 +3072,7 @@ export type UserUncheckedCreateWithoutKnowledgeDocsInput = {
   documents?: Prisma.DocumentChunkUncheckedCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageUncheckedCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageUncheckedCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutKnowledgeDocsInput = {
@@ -2897,6 +3120,7 @@ export type UserUpdateWithoutKnowledgeDocsInput = {
   documents?: Prisma.DocumentChunkUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutKnowledgeDocsInput = {
@@ -2928,6 +3152,7 @@ export type UserUncheckedUpdateWithoutKnowledgeDocsInput = {
   documents?: Prisma.DocumentChunkUncheckedUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUncheckedUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUncheckedUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutNotificationsInput = {
@@ -2959,6 +3184,7 @@ export type UserCreateWithoutNotificationsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutNotificationsInput = {
@@ -2990,6 +3216,7 @@ export type UserUncheckedCreateWithoutNotificationsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageUncheckedCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageUncheckedCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutNotificationsInput = {
@@ -3037,6 +3264,7 @@ export type UserUpdateWithoutNotificationsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNotificationsInput = {
@@ -3068,6 +3296,7 @@ export type UserUncheckedUpdateWithoutNotificationsInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUncheckedUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUncheckedUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutSchedulesInput = {
@@ -3099,6 +3328,7 @@ export type UserCreateWithoutSchedulesInput = {
   knowledgeDocs?: Prisma.KnowledgeDocCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSchedulesInput = {
@@ -3130,6 +3360,7 @@ export type UserUncheckedCreateWithoutSchedulesInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageUncheckedCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageUncheckedCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSchedulesInput = {
@@ -3177,6 +3408,7 @@ export type UserUpdateWithoutSchedulesInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSchedulesInput = {
@@ -3208,6 +3440,7 @@ export type UserUncheckedUpdateWithoutSchedulesInput = {
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUncheckedUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUncheckedUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutChatMessagesInput = {
@@ -3239,6 +3472,7 @@ export type UserCreateWithoutChatMessagesInput = {
   documents?: Prisma.DocumentChunkCreateNestedManyWithoutUserInput
   knowledgeDocs?: Prisma.KnowledgeDocCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutChatMessagesInput = {
@@ -3270,6 +3504,7 @@ export type UserUncheckedCreateWithoutChatMessagesInput = {
   documents?: Prisma.DocumentChunkUncheckedCreateNestedManyWithoutUserInput
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedCreateNestedManyWithoutUserInput
   tokenUsages?: Prisma.TokenUsageUncheckedCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutChatMessagesInput = {
@@ -3317,6 +3552,7 @@ export type UserUpdateWithoutChatMessagesInput = {
   documents?: Prisma.DocumentChunkUpdateManyWithoutUserNestedInput
   knowledgeDocs?: Prisma.KnowledgeDocUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutChatMessagesInput = {
@@ -3348,6 +3584,7 @@ export type UserUncheckedUpdateWithoutChatMessagesInput = {
   documents?: Prisma.DocumentChunkUncheckedUpdateManyWithoutUserNestedInput
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedUpdateManyWithoutUserNestedInput
   tokenUsages?: Prisma.TokenUsageUncheckedUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutTokenUsagesInput = {
@@ -3379,6 +3616,7 @@ export type UserCreateWithoutTokenUsagesInput = {
   documents?: Prisma.DocumentChunkCreateNestedManyWithoutUserInput
   knowledgeDocs?: Prisma.KnowledgeDocCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutTokenUsagesInput = {
@@ -3410,6 +3648,7 @@ export type UserUncheckedCreateWithoutTokenUsagesInput = {
   documents?: Prisma.DocumentChunkUncheckedCreateNestedManyWithoutUserInput
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedCreateNestedManyWithoutUserInput
   chatMessages?: Prisma.ChatMessageUncheckedCreateNestedManyWithoutUserInput
+  apiConfig?: Prisma.UserApiConfigUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutTokenUsagesInput = {
@@ -3457,6 +3696,7 @@ export type UserUpdateWithoutTokenUsagesInput = {
   documents?: Prisma.DocumentChunkUpdateManyWithoutUserNestedInput
   knowledgeDocs?: Prisma.KnowledgeDocUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutTokenUsagesInput = {
@@ -3488,6 +3728,7 @@ export type UserUncheckedUpdateWithoutTokenUsagesInput = {
   documents?: Prisma.DocumentChunkUncheckedUpdateManyWithoutUserNestedInput
   knowledgeDocs?: Prisma.KnowledgeDocUncheckedUpdateManyWithoutUserNestedInput
   chatMessages?: Prisma.ChatMessageUncheckedUpdateManyWithoutUserNestedInput
+  apiConfig?: Prisma.UserApiConfigUncheckedUpdateOneWithoutUserNestedInput
 }
 
 
@@ -3713,6 +3954,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   knowledgeDocs?: boolean | Prisma.User$knowledgeDocsArgs<ExtArgs>
   chatMessages?: boolean | Prisma.User$chatMessagesArgs<ExtArgs>
   tokenUsages?: boolean | Prisma.User$tokenUsagesArgs<ExtArgs>
+  apiConfig?: boolean | Prisma.User$apiConfigArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -3776,6 +4018,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   knowledgeDocs?: boolean | Prisma.User$knowledgeDocsArgs<ExtArgs>
   chatMessages?: boolean | Prisma.User$chatMessagesArgs<ExtArgs>
   tokenUsages?: boolean | Prisma.User$tokenUsagesArgs<ExtArgs>
+  apiConfig?: boolean | Prisma.User$apiConfigArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -3803,6 +4046,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     knowledgeDocs: Prisma.$KnowledgeDocPayload<ExtArgs>[]
     chatMessages: Prisma.$ChatMessagePayload<ExtArgs>[]
     tokenUsages: Prisma.$TokenUsagePayload<ExtArgs>[]
+    apiConfig: Prisma.$UserApiConfigPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -4228,6 +4472,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   knowledgeDocs<T extends Prisma.User$knowledgeDocsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$knowledgeDocsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$KnowledgeDocPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   chatMessages<T extends Prisma.User$chatMessagesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$chatMessagesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ChatMessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   tokenUsages<T extends Prisma.User$tokenUsagesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$tokenUsagesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TokenUsagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  apiConfig<T extends Prisma.User$apiConfigArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$apiConfigArgs<ExtArgs>>): Prisma.Prisma__UserApiConfigClient<runtime.Types.Result.GetResult<Prisma.$UserApiConfigPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -5113,6 +5358,25 @@ export type User$tokenUsagesArgs<ExtArgs extends runtime.Types.Extensions.Intern
   take?: number
   skip?: number
   distinct?: Prisma.TokenUsageScalarFieldEnum | Prisma.TokenUsageScalarFieldEnum[]
+}
+
+/**
+ * User.apiConfig
+ */
+export type User$apiConfigArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the UserApiConfig
+   */
+  select?: Prisma.UserApiConfigSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the UserApiConfig
+   */
+  omit?: Prisma.UserApiConfigOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserApiConfigInclude<ExtArgs> | null
+  where?: Prisma.UserApiConfigWhereInput
 }
 
 /**

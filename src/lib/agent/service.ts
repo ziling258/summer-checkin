@@ -181,7 +181,9 @@ async function generateDraft(
             ],
             ...extraBody,
           }),
-        { userId, surface: "agent-bg" }
+        // enforce: 后台生成计划草案同样受每日 token 限额约束。
+        // 超限会抛 UsageLimitError，被外层 catch 接住后回落 fallbackDraft（7 天模板计划）。
+        { userId, surface: "agent-bg", enforce: true }
       );
       const text = response.choices[0]?.message?.content?.trim();
       if (!text) continue;

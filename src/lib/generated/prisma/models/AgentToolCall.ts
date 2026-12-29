@@ -20,14 +20,26 @@ export type AgentToolCallModel = runtime.Types.Result.DefaultSelection<Prisma.$A
 
 export type AggregateAgentToolCall = {
   _count: AgentToolCallCountAggregateOutputType | null
+  _avg: AgentToolCallAvgAggregateOutputType | null
+  _sum: AgentToolCallSumAggregateOutputType | null
   _min: AgentToolCallMinAggregateOutputType | null
   _max: AgentToolCallMaxAggregateOutputType | null
+}
+
+export type AgentToolCallAvgAggregateOutputType = {
+  stepNumber: number | null
+}
+
+export type AgentToolCallSumAggregateOutputType = {
+  stepNumber: number | null
 }
 
 export type AgentToolCallMinAggregateOutputType = {
   id: string | null
   runId: string | null
+  conversationId: string | null
   stepId: string | null
+  stepNumber: number | null
   toolName: string | null
   status: string | null
   idempotencyKey: string | null
@@ -40,7 +52,9 @@ export type AgentToolCallMinAggregateOutputType = {
 export type AgentToolCallMaxAggregateOutputType = {
   id: string | null
   runId: string | null
+  conversationId: string | null
   stepId: string | null
+  stepNumber: number | null
   toolName: string | null
   status: string | null
   idempotencyKey: string | null
@@ -53,7 +67,9 @@ export type AgentToolCallMaxAggregateOutputType = {
 export type AgentToolCallCountAggregateOutputType = {
   id: number
   runId: number
+  conversationId: number
   stepId: number
+  stepNumber: number
   toolName: number
   status: number
   idempotencyKey: number
@@ -67,10 +83,20 @@ export type AgentToolCallCountAggregateOutputType = {
 }
 
 
+export type AgentToolCallAvgAggregateInputType = {
+  stepNumber?: true
+}
+
+export type AgentToolCallSumAggregateInputType = {
+  stepNumber?: true
+}
+
 export type AgentToolCallMinAggregateInputType = {
   id?: true
   runId?: true
+  conversationId?: true
   stepId?: true
+  stepNumber?: true
   toolName?: true
   status?: true
   idempotencyKey?: true
@@ -83,7 +109,9 @@ export type AgentToolCallMinAggregateInputType = {
 export type AgentToolCallMaxAggregateInputType = {
   id?: true
   runId?: true
+  conversationId?: true
   stepId?: true
+  stepNumber?: true
   toolName?: true
   status?: true
   idempotencyKey?: true
@@ -96,7 +124,9 @@ export type AgentToolCallMaxAggregateInputType = {
 export type AgentToolCallCountAggregateInputType = {
   id?: true
   runId?: true
+  conversationId?: true
   stepId?: true
+  stepNumber?: true
   toolName?: true
   status?: true
   idempotencyKey?: true
@@ -147,6 +177,18 @@ export type AgentToolCallAggregateArgs<ExtArgs extends runtime.Types.Extensions.
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
+   * Select which fields to average
+  **/
+  _avg?: AgentToolCallAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
+   * Select which fields to sum
+  **/
+  _sum?: AgentToolCallSumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
    * Select which fields to find the minimum value
   **/
   _min?: AgentToolCallMinAggregateInputType
@@ -177,14 +219,18 @@ export type AgentToolCallGroupByArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   _count?: AgentToolCallCountAggregateInputType | true
+  _avg?: AgentToolCallAvgAggregateInputType
+  _sum?: AgentToolCallSumAggregateInputType
   _min?: AgentToolCallMinAggregateInputType
   _max?: AgentToolCallMaxAggregateInputType
 }
 
 export type AgentToolCallGroupByOutputType = {
   id: string
-  runId: string
+  runId: string | null
+  conversationId: string | null
   stepId: string | null
+  stepNumber: number | null
   toolName: string
   status: string
   idempotencyKey: string | null
@@ -195,6 +241,8 @@ export type AgentToolCallGroupByOutputType = {
   completedAt: Date | null
   createdAt: Date
   _count: AgentToolCallCountAggregateOutputType | null
+  _avg: AgentToolCallAvgAggregateOutputType | null
+  _sum: AgentToolCallSumAggregateOutputType | null
   _min: AgentToolCallMinAggregateOutputType | null
   _max: AgentToolCallMaxAggregateOutputType | null
 }
@@ -219,8 +267,10 @@ export type AgentToolCallWhereInput = {
   OR?: Prisma.AgentToolCallWhereInput[]
   NOT?: Prisma.AgentToolCallWhereInput | Prisma.AgentToolCallWhereInput[]
   id?: Prisma.StringFilter<"AgentToolCall"> | string
-  runId?: Prisma.StringFilter<"AgentToolCall"> | string
+  runId?: Prisma.StringNullableFilter<"AgentToolCall"> | string | null
+  conversationId?: Prisma.StringNullableFilter<"AgentToolCall"> | string | null
   stepId?: Prisma.StringNullableFilter<"AgentToolCall"> | string | null
+  stepNumber?: Prisma.IntNullableFilter<"AgentToolCall"> | number | null
   toolName?: Prisma.StringFilter<"AgentToolCall"> | string
   status?: Prisma.StringFilter<"AgentToolCall"> | string
   idempotencyKey?: Prisma.StringNullableFilter<"AgentToolCall"> | string | null
@@ -230,14 +280,16 @@ export type AgentToolCallWhereInput = {
   startedAt?: Prisma.DateTimeNullableFilter<"AgentToolCall"> | Date | string | null
   completedAt?: Prisma.DateTimeNullableFilter<"AgentToolCall"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"AgentToolCall"> | Date | string
-  run?: Prisma.XOR<Prisma.AgentRunScalarRelationFilter, Prisma.AgentRunWhereInput>
+  run?: Prisma.XOR<Prisma.AgentRunNullableScalarRelationFilter, Prisma.AgentRunWhereInput> | null
   step?: Prisma.XOR<Prisma.AgentStepNullableScalarRelationFilter, Prisma.AgentStepWhereInput> | null
 }
 
 export type AgentToolCallOrderByWithRelationInput = {
   id?: Prisma.SortOrder
-  runId?: Prisma.SortOrder
+  runId?: Prisma.SortOrderInput | Prisma.SortOrder
+  conversationId?: Prisma.SortOrderInput | Prisma.SortOrder
   stepId?: Prisma.SortOrderInput | Prisma.SortOrder
+  stepNumber?: Prisma.SortOrderInput | Prisma.SortOrder
   toolName?: Prisma.SortOrder
   status?: Prisma.SortOrder
   idempotencyKey?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -257,8 +309,10 @@ export type AgentToolCallWhereUniqueInput = Prisma.AtLeast<{
   AND?: Prisma.AgentToolCallWhereInput | Prisma.AgentToolCallWhereInput[]
   OR?: Prisma.AgentToolCallWhereInput[]
   NOT?: Prisma.AgentToolCallWhereInput | Prisma.AgentToolCallWhereInput[]
-  runId?: Prisma.StringFilter<"AgentToolCall"> | string
+  runId?: Prisma.StringNullableFilter<"AgentToolCall"> | string | null
+  conversationId?: Prisma.StringNullableFilter<"AgentToolCall"> | string | null
   stepId?: Prisma.StringNullableFilter<"AgentToolCall"> | string | null
+  stepNumber?: Prisma.IntNullableFilter<"AgentToolCall"> | number | null
   toolName?: Prisma.StringFilter<"AgentToolCall"> | string
   status?: Prisma.StringFilter<"AgentToolCall"> | string
   input?: Prisma.JsonNullableFilter<"AgentToolCall">
@@ -267,14 +321,16 @@ export type AgentToolCallWhereUniqueInput = Prisma.AtLeast<{
   startedAt?: Prisma.DateTimeNullableFilter<"AgentToolCall"> | Date | string | null
   completedAt?: Prisma.DateTimeNullableFilter<"AgentToolCall"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"AgentToolCall"> | Date | string
-  run?: Prisma.XOR<Prisma.AgentRunScalarRelationFilter, Prisma.AgentRunWhereInput>
+  run?: Prisma.XOR<Prisma.AgentRunNullableScalarRelationFilter, Prisma.AgentRunWhereInput> | null
   step?: Prisma.XOR<Prisma.AgentStepNullableScalarRelationFilter, Prisma.AgentStepWhereInput> | null
 }, "id" | "idempotencyKey">
 
 export type AgentToolCallOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
-  runId?: Prisma.SortOrder
+  runId?: Prisma.SortOrderInput | Prisma.SortOrder
+  conversationId?: Prisma.SortOrderInput | Prisma.SortOrder
   stepId?: Prisma.SortOrderInput | Prisma.SortOrder
+  stepNumber?: Prisma.SortOrderInput | Prisma.SortOrder
   toolName?: Prisma.SortOrder
   status?: Prisma.SortOrder
   idempotencyKey?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -285,8 +341,10 @@ export type AgentToolCallOrderByWithAggregationInput = {
   completedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.AgentToolCallCountOrderByAggregateInput
+  _avg?: Prisma.AgentToolCallAvgOrderByAggregateInput
   _max?: Prisma.AgentToolCallMaxOrderByAggregateInput
   _min?: Prisma.AgentToolCallMinOrderByAggregateInput
+  _sum?: Prisma.AgentToolCallSumOrderByAggregateInput
 }
 
 export type AgentToolCallScalarWhereWithAggregatesInput = {
@@ -294,8 +352,10 @@ export type AgentToolCallScalarWhereWithAggregatesInput = {
   OR?: Prisma.AgentToolCallScalarWhereWithAggregatesInput[]
   NOT?: Prisma.AgentToolCallScalarWhereWithAggregatesInput | Prisma.AgentToolCallScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"AgentToolCall"> | string
-  runId?: Prisma.StringWithAggregatesFilter<"AgentToolCall"> | string
+  runId?: Prisma.StringNullableWithAggregatesFilter<"AgentToolCall"> | string | null
+  conversationId?: Prisma.StringNullableWithAggregatesFilter<"AgentToolCall"> | string | null
   stepId?: Prisma.StringNullableWithAggregatesFilter<"AgentToolCall"> | string | null
+  stepNumber?: Prisma.IntNullableWithAggregatesFilter<"AgentToolCall"> | number | null
   toolName?: Prisma.StringWithAggregatesFilter<"AgentToolCall"> | string
   status?: Prisma.StringWithAggregatesFilter<"AgentToolCall"> | string
   idempotencyKey?: Prisma.StringNullableWithAggregatesFilter<"AgentToolCall"> | string | null
@@ -309,6 +369,8 @@ export type AgentToolCallScalarWhereWithAggregatesInput = {
 
 export type AgentToolCallCreateInput = {
   id?: string
+  conversationId?: string | null
+  stepNumber?: number | null
   toolName: string
   status?: string
   idempotencyKey?: string | null
@@ -318,14 +380,16 @@ export type AgentToolCallCreateInput = {
   startedAt?: Date | string | null
   completedAt?: Date | string | null
   createdAt?: Date | string
-  run: Prisma.AgentRunCreateNestedOneWithoutToolCallsInput
+  run?: Prisma.AgentRunCreateNestedOneWithoutToolCallsInput
   step?: Prisma.AgentStepCreateNestedOneWithoutToolCallsInput
 }
 
 export type AgentToolCallUncheckedCreateInput = {
   id?: string
-  runId: string
+  runId?: string | null
+  conversationId?: string | null
   stepId?: string | null
+  stepNumber?: number | null
   toolName: string
   status?: string
   idempotencyKey?: string | null
@@ -339,6 +403,8 @@ export type AgentToolCallUncheckedCreateInput = {
 
 export type AgentToolCallUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  conversationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  stepNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   toolName?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -348,14 +414,16 @@ export type AgentToolCallUpdateInput = {
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  run?: Prisma.AgentRunUpdateOneRequiredWithoutToolCallsNestedInput
+  run?: Prisma.AgentRunUpdateOneWithoutToolCallsNestedInput
   step?: Prisma.AgentStepUpdateOneWithoutToolCallsNestedInput
 }
 
 export type AgentToolCallUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  runId?: Prisma.StringFieldUpdateOperationsInput | string
+  runId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  conversationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stepId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  stepNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   toolName?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -369,8 +437,10 @@ export type AgentToolCallUncheckedUpdateInput = {
 
 export type AgentToolCallCreateManyInput = {
   id?: string
-  runId: string
+  runId?: string | null
+  conversationId?: string | null
   stepId?: string | null
+  stepNumber?: number | null
   toolName: string
   status?: string
   idempotencyKey?: string | null
@@ -384,6 +454,8 @@ export type AgentToolCallCreateManyInput = {
 
 export type AgentToolCallUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  conversationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  stepNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   toolName?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -397,8 +469,10 @@ export type AgentToolCallUpdateManyMutationInput = {
 
 export type AgentToolCallUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  runId?: Prisma.StringFieldUpdateOperationsInput | string
+  runId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  conversationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stepId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  stepNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   toolName?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -423,7 +497,9 @@ export type AgentToolCallOrderByRelationAggregateInput = {
 export type AgentToolCallCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   runId?: Prisma.SortOrder
+  conversationId?: Prisma.SortOrder
   stepId?: Prisma.SortOrder
+  stepNumber?: Prisma.SortOrder
   toolName?: Prisma.SortOrder
   status?: Prisma.SortOrder
   idempotencyKey?: Prisma.SortOrder
@@ -435,10 +511,16 @@ export type AgentToolCallCountOrderByAggregateInput = {
   createdAt?: Prisma.SortOrder
 }
 
+export type AgentToolCallAvgOrderByAggregateInput = {
+  stepNumber?: Prisma.SortOrder
+}
+
 export type AgentToolCallMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   runId?: Prisma.SortOrder
+  conversationId?: Prisma.SortOrder
   stepId?: Prisma.SortOrder
+  stepNumber?: Prisma.SortOrder
   toolName?: Prisma.SortOrder
   status?: Prisma.SortOrder
   idempotencyKey?: Prisma.SortOrder
@@ -451,7 +533,9 @@ export type AgentToolCallMaxOrderByAggregateInput = {
 export type AgentToolCallMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   runId?: Prisma.SortOrder
+  conversationId?: Prisma.SortOrder
   stepId?: Prisma.SortOrder
+  stepNumber?: Prisma.SortOrder
   toolName?: Prisma.SortOrder
   status?: Prisma.SortOrder
   idempotencyKey?: Prisma.SortOrder
@@ -459,6 +543,10 @@ export type AgentToolCallMinOrderByAggregateInput = {
   startedAt?: Prisma.SortOrder
   completedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+}
+
+export type AgentToolCallSumOrderByAggregateInput = {
+  stepNumber?: Prisma.SortOrder
 }
 
 export type AgentToolCallCreateNestedManyWithoutRunInput = {
@@ -547,6 +635,8 @@ export type AgentToolCallUncheckedUpdateManyWithoutStepNestedInput = {
 
 export type AgentToolCallCreateWithoutRunInput = {
   id?: string
+  conversationId?: string | null
+  stepNumber?: number | null
   toolName: string
   status?: string
   idempotencyKey?: string | null
@@ -561,7 +651,9 @@ export type AgentToolCallCreateWithoutRunInput = {
 
 export type AgentToolCallUncheckedCreateWithoutRunInput = {
   id?: string
+  conversationId?: string | null
   stepId?: string | null
+  stepNumber?: number | null
   toolName: string
   status?: string
   idempotencyKey?: string | null
@@ -604,8 +696,10 @@ export type AgentToolCallScalarWhereInput = {
   OR?: Prisma.AgentToolCallScalarWhereInput[]
   NOT?: Prisma.AgentToolCallScalarWhereInput | Prisma.AgentToolCallScalarWhereInput[]
   id?: Prisma.StringFilter<"AgentToolCall"> | string
-  runId?: Prisma.StringFilter<"AgentToolCall"> | string
+  runId?: Prisma.StringNullableFilter<"AgentToolCall"> | string | null
+  conversationId?: Prisma.StringNullableFilter<"AgentToolCall"> | string | null
   stepId?: Prisma.StringNullableFilter<"AgentToolCall"> | string | null
+  stepNumber?: Prisma.IntNullableFilter<"AgentToolCall"> | number | null
   toolName?: Prisma.StringFilter<"AgentToolCall"> | string
   status?: Prisma.StringFilter<"AgentToolCall"> | string
   idempotencyKey?: Prisma.StringNullableFilter<"AgentToolCall"> | string | null
@@ -619,6 +713,8 @@ export type AgentToolCallScalarWhereInput = {
 
 export type AgentToolCallCreateWithoutStepInput = {
   id?: string
+  conversationId?: string | null
+  stepNumber?: number | null
   toolName: string
   status?: string
   idempotencyKey?: string | null
@@ -628,12 +724,14 @@ export type AgentToolCallCreateWithoutStepInput = {
   startedAt?: Date | string | null
   completedAt?: Date | string | null
   createdAt?: Date | string
-  run: Prisma.AgentRunCreateNestedOneWithoutToolCallsInput
+  run?: Prisma.AgentRunCreateNestedOneWithoutToolCallsInput
 }
 
 export type AgentToolCallUncheckedCreateWithoutStepInput = {
   id?: string
-  runId: string
+  runId?: string | null
+  conversationId?: string | null
+  stepNumber?: number | null
   toolName: string
   status?: string
   idempotencyKey?: string | null
@@ -673,7 +771,9 @@ export type AgentToolCallUpdateManyWithWhereWithoutStepInput = {
 
 export type AgentToolCallCreateManyRunInput = {
   id?: string
+  conversationId?: string | null
   stepId?: string | null
+  stepNumber?: number | null
   toolName: string
   status?: string
   idempotencyKey?: string | null
@@ -687,6 +787,8 @@ export type AgentToolCallCreateManyRunInput = {
 
 export type AgentToolCallUpdateWithoutRunInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  conversationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  stepNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   toolName?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -701,7 +803,9 @@ export type AgentToolCallUpdateWithoutRunInput = {
 
 export type AgentToolCallUncheckedUpdateWithoutRunInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  conversationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stepId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  stepNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   toolName?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -715,7 +819,9 @@ export type AgentToolCallUncheckedUpdateWithoutRunInput = {
 
 export type AgentToolCallUncheckedUpdateManyWithoutRunInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  conversationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stepId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  stepNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   toolName?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -729,7 +835,9 @@ export type AgentToolCallUncheckedUpdateManyWithoutRunInput = {
 
 export type AgentToolCallCreateManyStepInput = {
   id?: string
-  runId: string
+  runId?: string | null
+  conversationId?: string | null
+  stepNumber?: number | null
   toolName: string
   status?: string
   idempotencyKey?: string | null
@@ -743,6 +851,8 @@ export type AgentToolCallCreateManyStepInput = {
 
 export type AgentToolCallUpdateWithoutStepInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  conversationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  stepNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   toolName?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -752,12 +862,14 @@ export type AgentToolCallUpdateWithoutStepInput = {
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  run?: Prisma.AgentRunUpdateOneRequiredWithoutToolCallsNestedInput
+  run?: Prisma.AgentRunUpdateOneWithoutToolCallsNestedInput
 }
 
 export type AgentToolCallUncheckedUpdateWithoutStepInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  runId?: Prisma.StringFieldUpdateOperationsInput | string
+  runId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  conversationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  stepNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   toolName?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -771,7 +883,9 @@ export type AgentToolCallUncheckedUpdateWithoutStepInput = {
 
 export type AgentToolCallUncheckedUpdateManyWithoutStepInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  runId?: Prisma.StringFieldUpdateOperationsInput | string
+  runId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  conversationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  stepNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   toolName?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -788,7 +902,9 @@ export type AgentToolCallUncheckedUpdateManyWithoutStepInput = {
 export type AgentToolCallSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   runId?: boolean
+  conversationId?: boolean
   stepId?: boolean
+  stepNumber?: boolean
   toolName?: boolean
   status?: boolean
   idempotencyKey?: boolean
@@ -798,14 +914,16 @@ export type AgentToolCallSelect<ExtArgs extends runtime.Types.Extensions.Interna
   startedAt?: boolean
   completedAt?: boolean
   createdAt?: boolean
-  run?: boolean | Prisma.AgentRunDefaultArgs<ExtArgs>
+  run?: boolean | Prisma.AgentToolCall$runArgs<ExtArgs>
   step?: boolean | Prisma.AgentToolCall$stepArgs<ExtArgs>
 }, ExtArgs["result"]["agentToolCall"]>
 
 export type AgentToolCallSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   runId?: boolean
+  conversationId?: boolean
   stepId?: boolean
+  stepNumber?: boolean
   toolName?: boolean
   status?: boolean
   idempotencyKey?: boolean
@@ -815,14 +933,16 @@ export type AgentToolCallSelectCreateManyAndReturn<ExtArgs extends runtime.Types
   startedAt?: boolean
   completedAt?: boolean
   createdAt?: boolean
-  run?: boolean | Prisma.AgentRunDefaultArgs<ExtArgs>
+  run?: boolean | Prisma.AgentToolCall$runArgs<ExtArgs>
   step?: boolean | Prisma.AgentToolCall$stepArgs<ExtArgs>
 }, ExtArgs["result"]["agentToolCall"]>
 
 export type AgentToolCallSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   runId?: boolean
+  conversationId?: boolean
   stepId?: boolean
+  stepNumber?: boolean
   toolName?: boolean
   status?: boolean
   idempotencyKey?: boolean
@@ -832,14 +952,16 @@ export type AgentToolCallSelectUpdateManyAndReturn<ExtArgs extends runtime.Types
   startedAt?: boolean
   completedAt?: boolean
   createdAt?: boolean
-  run?: boolean | Prisma.AgentRunDefaultArgs<ExtArgs>
+  run?: boolean | Prisma.AgentToolCall$runArgs<ExtArgs>
   step?: boolean | Prisma.AgentToolCall$stepArgs<ExtArgs>
 }, ExtArgs["result"]["agentToolCall"]>
 
 export type AgentToolCallSelectScalar = {
   id?: boolean
   runId?: boolean
+  conversationId?: boolean
   stepId?: boolean
+  stepNumber?: boolean
   toolName?: boolean
   status?: boolean
   idempotencyKey?: boolean
@@ -851,30 +973,32 @@ export type AgentToolCallSelectScalar = {
   createdAt?: boolean
 }
 
-export type AgentToolCallOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "runId" | "stepId" | "toolName" | "status" | "idempotencyKey" | "input" | "output" | "error" | "startedAt" | "completedAt" | "createdAt", ExtArgs["result"]["agentToolCall"]>
+export type AgentToolCallOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "runId" | "conversationId" | "stepId" | "stepNumber" | "toolName" | "status" | "idempotencyKey" | "input" | "output" | "error" | "startedAt" | "completedAt" | "createdAt", ExtArgs["result"]["agentToolCall"]>
 export type AgentToolCallInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  run?: boolean | Prisma.AgentRunDefaultArgs<ExtArgs>
+  run?: boolean | Prisma.AgentToolCall$runArgs<ExtArgs>
   step?: boolean | Prisma.AgentToolCall$stepArgs<ExtArgs>
 }
 export type AgentToolCallIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  run?: boolean | Prisma.AgentRunDefaultArgs<ExtArgs>
+  run?: boolean | Prisma.AgentToolCall$runArgs<ExtArgs>
   step?: boolean | Prisma.AgentToolCall$stepArgs<ExtArgs>
 }
 export type AgentToolCallIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  run?: boolean | Prisma.AgentRunDefaultArgs<ExtArgs>
+  run?: boolean | Prisma.AgentToolCall$runArgs<ExtArgs>
   step?: boolean | Prisma.AgentToolCall$stepArgs<ExtArgs>
 }
 
 export type $AgentToolCallPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "AgentToolCall"
   objects: {
-    run: Prisma.$AgentRunPayload<ExtArgs>
+    run: Prisma.$AgentRunPayload<ExtArgs> | null
     step: Prisma.$AgentStepPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
-    runId: string
+    runId: string | null
+    conversationId: string | null
     stepId: string | null
+    stepNumber: number | null
     toolName: string
     status: string
     idempotencyKey: string | null
@@ -1278,7 +1402,7 @@ readonly fields: AgentToolCallFieldRefs;
  */
 export interface Prisma__AgentToolCallClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
-  run<T extends Prisma.AgentRunDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AgentRunDefaultArgs<ExtArgs>>): Prisma.Prisma__AgentRunClient<runtime.Types.Result.GetResult<Prisma.$AgentRunPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  run<T extends Prisma.AgentToolCall$runArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AgentToolCall$runArgs<ExtArgs>>): Prisma.Prisma__AgentRunClient<runtime.Types.Result.GetResult<Prisma.$AgentRunPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   step<T extends Prisma.AgentToolCall$stepArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AgentToolCall$stepArgs<ExtArgs>>): Prisma.Prisma__AgentStepClient<runtime.Types.Result.GetResult<Prisma.$AgentStepPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -1311,7 +1435,9 @@ export interface Prisma__AgentToolCallClient<T, Null = never, ExtArgs extends ru
 export interface AgentToolCallFieldRefs {
   readonly id: Prisma.FieldRef<"AgentToolCall", 'String'>
   readonly runId: Prisma.FieldRef<"AgentToolCall", 'String'>
+  readonly conversationId: Prisma.FieldRef<"AgentToolCall", 'String'>
   readonly stepId: Prisma.FieldRef<"AgentToolCall", 'String'>
+  readonly stepNumber: Prisma.FieldRef<"AgentToolCall", 'Int'>
   readonly toolName: Prisma.FieldRef<"AgentToolCall", 'String'>
   readonly status: Prisma.FieldRef<"AgentToolCall", 'String'>
   readonly idempotencyKey: Prisma.FieldRef<"AgentToolCall", 'String'>
@@ -1719,6 +1845,25 @@ export type AgentToolCallDeleteManyArgs<ExtArgs extends runtime.Types.Extensions
    * Limit how many AgentToolCalls to delete.
    */
   limit?: number
+}
+
+/**
+ * AgentToolCall.run
+ */
+export type AgentToolCall$runArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AgentRun
+   */
+  select?: Prisma.AgentRunSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the AgentRun
+   */
+  omit?: Prisma.AgentRunOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AgentRunInclude<ExtArgs> | null
+  where?: Prisma.AgentRunWhereInput
 }
 
 /**

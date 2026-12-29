@@ -23,7 +23,9 @@ COPY tsconfig.json ./
 
 # 生成 Prisma Client（输出到 src/lib/generated/prisma/）
 # prisma generate 只需 schema 不连数据库，给个占位 DATABASE_URL
-RUN DATABASE_URL=mysql://dummy:dummy@localhost:3306/dummy npx prisma generate
+# 注意：协议必须与 schema.prisma 的 provider 一致（postgresql），
+# 写 mysql:// 时 Prisma 7 会在解析阶段就报 datasource 不匹配。
+RUN DATABASE_URL=postgresql://dummy:dummy@localhost:5432/dummy npx prisma generate
 
 # 复制全部源码
 COPY . .
@@ -31,11 +33,11 @@ COPY . .
 # 必须在 COPY 之后再生成一次：src/lib/generated/prisma 是入库的生成产物，
 # 上面的 COPY . . 会把它覆盖回旧版本（schema 新增字段后客户端不带新列，
 # better-auth 1.7 会因此报 SCHEMA_MISMATCH）。
-RUN DATABASE_URL=mysql://dummy:dummy@localhost:3306/dummy npx prisma generate
+RUN DATABASE_URL=postgresql://dummy:dummy@localhost:5432/dummy npx prisma generate
 
 # 构建 Next.js（output: "standalone"）
 # 构建时 Prisma adapter 需要 DATABASE_URL 环境变量，给个占位值即可
-ENV DATABASE_URL=mysql://dummy:dummy@localhost:3306/dummy
+ENV DATABASE_URL=postgresql://dummy:dummy@localhost:5432/dummy
 RUN npm run build
 
 # ============================================================

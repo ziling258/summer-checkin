@@ -190,16 +190,22 @@ export function useStudioTheme(): {
    * 纯色套餐（无背景）：面板与顶栏完全不透明，忽略 opacity
    * 固定透明度套餐：使用固定值，不允许调整
    */
-  const rootStyle: CSSProperties = useMemo(() => {
+  /**
+   * 返回值是 React 的 style 对象，但键是 CSS 自定义属性（--studio-*）。
+   * 用 CSSProperties & Record<`--${string}`, string|number> 描述，
+   * 比手写 `["--x" as any]` 更准确：任意 -- 开头的键都被允许，
+   * 而普通 CSS 属性仍受 CSSProperties 约束（拼错会被类型检查抓到）。
+   */
+  const rootStyle = useMemo<CSSProperties & Record<`--${string}`, string>>(() => {
     const effectiveOpacity = fixedOpacity ?? opacity;
     const alpha = hasBg ? 1 - effectiveOpacity / 100 : 1;
     const headerAlpha = hasBg ? 1 - Math.max(0, effectiveOpacity - 15) / 100 : 1;
     return {
-      ["--studio-theme" as any]: theme,
-      ...(bgType === "image" && bgSrc ? { ["--studio-bg-url" as any]: `url(${bgSrc})` } : {}),
-      ["--studio-opacity-raw" as any]: `${effectiveOpacity}`,
-      ["--studio-surface-alpha" as any]: `${alpha}`,
-      ["--studio-header-alpha" as any]: `${headerAlpha}`,
+      "--studio-theme": theme,
+      ...(bgType === "image" && bgSrc ? { "--studio-bg-url": `url(${bgSrc})` } : {}),
+      "--studio-opacity-raw": `${effectiveOpacity}`,
+      "--studio-surface-alpha": `${alpha}`,
+      "--studio-header-alpha": `${headerAlpha}`,
     };
   }, [theme, bgType, bgSrc, opacity, hasBg, fixedOpacity]);
 

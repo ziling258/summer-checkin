@@ -6,6 +6,11 @@ import {
   listAgentRuns,
   serializeAgentRun,
 } from "@/lib/agent";
+import {
+  assertInteractiveUsageAllowed,
+  UsageLimitError,
+  ENERGY_DOWN_MESSAGE,
+} from "@/lib/usage";
 
 const createRunSchema = z.object({
   goal: z.string().trim().min(3, "目标至少需要 3 个字").max(1000),
@@ -61,11 +66,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // 每天额度用完就别再开新跑了：一次 run 光草案就要 8192 max_tokens，
+    // 不拦的话这里是个无限烧额度的口子。
+    await assertInteractiveUsageAllowed(user.id);
+
     const run = await createAgentRun(user.id, parsed.data.goal, parsed.data.mode);
     if (!run) return NextResponse.json({ error: "Failed to create run" }, { status: 500 });
 
     return NextResponse.json({ run: serializeAgentRun(run) }, { status: 201 });
   } catch (error) {
+    if (error instanceof UsageLimitError) {
+      return NextResponse.json({ error: ENERGY_DOWN_MESSAGE }, { status: 429 });
+    }
     console.error("Create agent run error:", error);
     return NextResponse.json({ error: "Failed to create agent run" }, { status: 500 });
   }

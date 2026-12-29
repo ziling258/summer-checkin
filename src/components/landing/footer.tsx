@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { CalendarCheck, ClockCountdown, Leaf, ListChecks, Sparkle } from "@phosphor-icons/react/dist/ssr";
 
 const steps = [

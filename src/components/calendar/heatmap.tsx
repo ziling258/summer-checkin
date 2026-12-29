@@ -25,11 +25,10 @@ function checkedColor(checked: boolean, level?: 1 | 2 | 3): { cls: string; style
 
 interface HeatmapProps {
   data: { date: string; checked: boolean }[];
-  year: number;
   compact?: boolean;
 }
 
-export function Heatmap({ data, year, compact = false }: HeatmapProps) {
+export function Heatmap({ data, compact = false }: HeatmapProps) {
   const weeks = useMemo(() => {
     const result: { date: string; checked: boolean; dayOfWeek: number }[][] = [];
     let currentWeek: { date: string; checked: boolean; dayOfWeek: number }[] = [];

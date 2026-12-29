@@ -48,6 +48,41 @@ const markdownSanitizeSchema: typeof defaultSchema = {
   },
 };
 
+/** 行内 `==高亮==` 语法。要求两侧等号外侧不是等号，避免吃掉 `a === b`。 */
+const HIGHLIGHT_RE = /(?<![=])==([^=\n]+)==(?![=])/g;
+/** 围栏代码块（``` 或 ~~~，允许带语言标识）；整段原样保留，不参与高亮替换。 */
+const FENCE_RE = /(^|\n)(`{3,}|~{3,})[^\n]*\n[\s\S]*?\n\2[^\n]*(?=\n|$)/g;
+
+/**
+ * 把 `==文字==` 转成 `<mark>文字</mark>`，但跳过围栏代码块。
+ *
+ * 代码块里的 `==` 是运算符（`if (a == b)`），而且 fenced 内容不会被
+ * rehype-raw 当 HTML 解析，替换进去的标签会以字面量显示给用户。
+ * 所以按围栏切段：偶数段是正文（替换），奇数段是代码块（原样保留）。
+ */
+function highlightMark(source: string): string {
+  // 先按围栏代码块切分，保留分隔符以便原样拼回
+  const parts: string[] = [];
+  let last = 0;
+  for (const match of source.matchAll(FENCE_RE)) {
+    const start = match.index ?? 0;
+    parts.push(source.slice(last, start));
+    // 围栏块标记为不可替换：用一个不可能出现在正文里的包裹
+    parts.push(`\u0000${match[0]}\u0000`);
+    last = start + match[0].length;
+  }
+  parts.push(source.slice(last));
+
+  return parts
+    .map((part) =>
+      part.startsWith("\u0000") && part.endsWith("\u0000")
+        ? // 去掉包裹标记，代码块原样返回
+          part.slice(1, -1)
+        : part.replace(HIGHLIGHT_RE, "<mark>$1</mark>")
+    )
+    .join("");
+}
+
 /**
  * 完整 Markdown 渲染器（适用于阅读面板和 AI 回答）
  *
@@ -71,11 +106,12 @@ const markdownSanitizeSchema: typeof defaultSchema = {
 export const MarkdownRenderer = memo(function MarkdownRenderer({ content }: Props) {
   // 预处理：==高亮== → <mark>高亮</mark>
   // remark-mark 是个 npm 上的空包（0.0.0），无法使用；
-  // 改用字符串预处理，配合 rehype-raw 让 <mark> 被解析成真实节点
-  const processed = useMemo(() => {
-    // 简单安全：只匹配单行内的 ==text==，避免误伤代码块（代码块里很少用 ==）
-    return content.replace(/(?<![=])==([^=\n]+)==(?![=])/g, "<mark>$1</mark>");
-  }, [content]);
+  // 改用字符串预处理，配合 rehype-raw 让 <mark> 被解析成真实节点。
+  //
+  // 必须跳过围栏代码块：代码块里的 `if (a == b == c)` 若被替换成
+  // `if (a <mark>b</mark> c)`，fenced 内容不会被 rehype-raw 解析，
+  // 用户会直接看到字面的 <mark> 标签。
+  const processed = useMemo(() => highlightMark(content), [content]);
 
   return (
     <div className="markdown-body">
@@ -253,13 +289,13 @@ export const MarkdownRenderer = memo(function MarkdownRenderer({ content }: Prop
               {children}
             </tr>
           ),
-          th: ({ children, style, ...props }) => (
+          th: ({ children, ...props }) => (
             <th
               className="px-3 py-2 font-semibold text-left"
               style={{
                 color: "var(--studio-heading)",
                 borderRight: "1px solid var(--studio-border)",
-                ...style,
+                ...props.style,
               }}
             >
               {children}

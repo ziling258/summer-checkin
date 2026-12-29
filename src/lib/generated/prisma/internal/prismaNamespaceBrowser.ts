@@ -52,6 +52,7 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   User: 'User',
+  UserApiConfig: 'UserApiConfig',
   Session: 'Session',
   Account: 'Account',
   Verification: 'Verification',
@@ -111,6 +112,24 @@ export const UserScalarFieldEnum = {
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
+
+
+export const UserApiConfigScalarFieldEnum = {
+  userId: 'userId',
+  baseUrl: 'baseUrl',
+  model: 'model',
+  apiKeyCipher: 'apiKeyCipher',
+  keyHint: 'keyHint',
+  disableThinking: 'disableThinking',
+  sendReasoningEffort: 'sendReasoningEffort',
+  lastTestedAt: 'lastTestedAt',
+  lastTestOk: 'lastTestOk',
+  lastTestError: 'lastTestError',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type UserApiConfigScalarFieldEnum = (typeof UserApiConfigScalarFieldEnum)[keyof typeof UserApiConfigScalarFieldEnum]
 
 
 export const SessionScalarFieldEnum = {
@@ -327,7 +346,9 @@ export type AgentApprovalScalarFieldEnum = (typeof AgentApprovalScalarFieldEnum)
 export const AgentToolCallScalarFieldEnum = {
   id: 'id',
   runId: 'runId',
+  conversationId: 'conversationId',
   stepId: 'stepId',
+  stepNumber: 'stepNumber',
   toolName: 'toolName',
   status: 'status',
   idempotencyKey: 'idempotencyKey',

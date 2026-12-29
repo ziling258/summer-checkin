@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowBendUpLeft,
@@ -124,6 +124,21 @@ export function ChatRoom() {
   const focusInput = useCallback(() => {
     inputRef.current?.focus();
   }, []);
+
+  // 进入引用回复状态。useCallback 保证引用稳定，
+  // 否则每个消息行每次渲染都会拿到新的 onReply，React.memo 形同虚设
+  const handleReply = useCallback(
+    (m: ChatMessage) => {
+      setReplyTarget({
+        id: m.id,
+        userId: m.userId,
+        userName: m.userName,
+        content: m.content,
+      });
+      inputRef.current?.focus();
+    },
+    []
+  );
 
   useEffect(() => {
     openRef.current = open;
@@ -321,30 +336,66 @@ export function ChatRoom() {
     }
   }, []);
 
+  // 连接：断线后按指数退避自动重连（1s → 2s → 4s … 封顶 30s，带 ±20% 抖动）
+  // 手动点「重试」会重置退避计数，立即重连
   useEffect(() => {
-    const ws = new WebSocket(getWsUrl());
-    wsRef.current = ws;
-    ws.onopen = () => {
-      setConnected(true);
-      setReconnecting(false);
+    let closed = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let attempt = 0;
+
+    const connect = () => {
+      if (closed) return;
+      const ws = new WebSocket(getWsUrl());
+      wsRef.current = ws;
+
+      ws.onopen = () => {
+        attempt = 0;
+        setConnected(true);
+        setReconnecting(false);
+      };
+      ws.onclose = () => {
+        setConnected(false);
+        setOnline(0);
+        if (closed) return;
+        // 退避重连：失败次数越多等得越久，避免服务端宕机时被客户端打穿
+        setReconnecting(true);
+        const base = Math.min(30_000, 1_000 * 2 ** attempt);
+        const delay = base * (0.8 + Math.random() * 0.4);
+        attempt += 1;
+        timer = setTimeout(connect, delay);
+      };
+      ws.onerror = () => {
+        setConnected(false);
+      };
+      ws.onmessage = (e) => {
+        try {
+          handleServerMessage(JSON.parse(e.data) as ServerMessage);
+        } catch {
+          /* 忽略异常消息 */
+        }
+      };
     };
-    ws.onclose = () => {
-      setConnected(false);
-      setReconnecting(false);
-      setOnline(0);
+
+    connect();
+
+    // 回到前台时如果连接已断，立刻重连（笔记本合盖、切 Wi-Fi 场景）
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      const state = wsRef.current?.readyState;
+      if (state === WebSocket.OPEN || state === WebSocket.CONNECTING) return;
+      if (timer) clearTimeout(timer);
+      attempt = 0;
+      connect();
     };
-    ws.onerror = () => {
-      setConnected(false);
-      setReconnecting(false);
+    document.addEventListener("visibilitychange", onVisible);
+
+    return () => {
+      closed = true;
+      document.removeEventListener("visibilitychange", onVisible);
+      if (timer) clearTimeout(timer);
+      wsRef.current?.close();
+      wsRef.current = null;
     };
-    ws.onmessage = (e) => {
-      try {
-        handleServerMessage(JSON.parse(e.data) as ServerMessage);
-      } catch {
-        /* 忽略异常消息 */
-      }
-    };
-    return () => ws.close();
   }, [reconnectKey, handleServerMessage]);
 
   function handleReconnect() {
@@ -364,7 +415,8 @@ export function ChatRoom() {
   }
 
   // 平滑滚动到某条消息（垂直居中）；消息行带 data-mid，直接查 DOM
-  function scrollToMessage(id: string) {
+  // useCallback([])：只读 ref，引用永久稳定，消息行才能被 React.memo 挡住重渲染
+  const scrollToMessage = useCallback((id: string) => {
     const el = scrollRef.current;
     if (!el) return;
     const target = el.querySelector<HTMLElement>(`[data-mid="${id}"]`);
@@ -378,7 +430,7 @@ export function ChatRoom() {
         (el.clientHeight - target.clientHeight) / 2,
       behavior: "smooth",
     });
-  }
+  }, []);
 
   // 把「对我的回复」标记为已读（写 state + 持久化）
   const markSeen = useCallback((ids: string[]) => {
@@ -660,15 +712,7 @@ export function ChatRoom() {
                           grouped={Boolean(sameSender && !tooFarApart)}
                           isFirst={i === 0}
                           replyToMe={isReplyToMe}
-                          onReply={() => {
-                            setReplyTarget({
-                              id: m.id,
-                              userId: m.userId,
-                              userName: m.userName,
-                              content: m.content,
-                            });
-                            focusInput();
-                          }}
+                          onReply={handleReply}
                           onJumpTo={scrollToMessage}
                         />
                       );
@@ -917,7 +961,15 @@ export function ChatRoom() {
   );
 }
 
-function MessageRow({
+/**
+ * 单条消息行。
+ *
+ * 用 React.memo 包住的原因：AI 流式输出时每个 chunk 都会 setMessages 产生新数组，
+ * 若这一层不 memo，房间里 N 条历史消息会被重渲染 N 次 × chunk 数 次。
+ * 配合上游 onReply / onJumpTo 的稳定引用（useCallback），可以做到
+ * 「只有正在流式的那一条重渲染」。内容变化由 message 对象引用驱动，语义正确。
+ */
+const MessageRow = memo(function MessageRow({
   message,
   isMine,
   grouped,
@@ -1127,4 +1179,4 @@ function MessageRow({
       </div>
     </div>
   );
-}
+});

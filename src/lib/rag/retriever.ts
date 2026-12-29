@@ -77,7 +77,7 @@ export async function searchSimilarChunks(
   sourceFilter?: string,
   userId?: string
 ): Promise<DocChunk[]> {
-  let params: string[] = [];
+  const params: string[] = [];
   const conditions: string[] = [`"embedding" IS NOT NULL`];
 
   // userId 过滤
@@ -92,7 +92,7 @@ export async function searchSimilarChunks(
   }
 
   // 1. 全量加载有 embedding 的文档块
-  let sql = `
+  const sql = `
     SELECT id, "userId", "sourceName", "sourceType", "chunkIndex", content, "createdAt", "embedding"
     FROM documentchunk
     WHERE ${conditions.join(" AND ")}

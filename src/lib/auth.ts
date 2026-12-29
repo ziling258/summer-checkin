@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { prisma } from "@/lib/prisma";
 import { cloneGuideTemplates } from "@/lib/onboard";
+import { signUpEnabled } from "@/lib/flags";
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, {
@@ -11,7 +12,7 @@ export const auth = betterAuth({
     enabled: true,
     // 默认关闭自助注册：本站没有邮件服务，无法验证邮箱，开放注册等于谁都能消耗
     // AI 额度。需要开号时用 scripts/create-user.ts（或临时 ALLOW_SIGNUP=true 重建）。
-    disableSignUp: process.env.ALLOW_SIGNUP !== "true",
+    disableSignUp: !signUpEnabled,
   },
   // 新用户注册瞬间，把引导模板（通关计划 + 引导文档）克隆到该用户名下
   databaseHooks: {

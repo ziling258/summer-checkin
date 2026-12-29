@@ -8,6 +8,9 @@ import { useEffect, useState } from "react";
 // - 精力低时变暗、光球停止浮动；用尽时隐藏光球、显示「没精力了」文案
 // - 悬浮诗意提示（CSS group-hover，不依赖 Tooltip 组件 API）
 // - 实时：挂载 fetch /api/usage + 每 30s 轮询
+//
+// BYOK 之后这条不再代表"站长的额度"，而是你自己给的每日用量上限：
+// 花的是你自己 Key 背后的账单，这道闸门只是防止意外刷穿。
 // ============================================================
 
 interface TodayUsage {
@@ -97,7 +100,8 @@ export function YubaoEnergy() {
       <div className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 w-60 -translate-x-1/2 rounded-lg border border-border bg-popover px-3 py-2 text-xs text-popover-foreground opacity-0 shadow-lg shadow-black/20 transition-opacity duration-150 group-hover:opacity-100">
         <p className="font-medium text-primary">雨宝的精力</p>
         <p className="mt-1 leading-relaxed text-muted-foreground">
-          雨宝的精力会随着你的使用而减少。每陪你聊一次，它就悄悄少一点；休息一天，明早又满血归来。
+          这里用的是你自己填的 API Key。每天有额度上限，是为了避免意外把余额刷光；
+          休息一天，明早又满血归来。
         </p>
       </div>
     </div>

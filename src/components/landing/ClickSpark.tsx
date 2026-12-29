@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useEffect, useCallback, useState } from "react";
+import { useRef, useEffect, useCallback, useSyncExternalStore } from "react";
 
 interface Spark {
   x: number;
@@ -21,12 +21,37 @@ interface ClickSparkProps {
   children: React.ReactNode;
 }
 
+const FALLBACK_COLOR = "#d7ef83";
+
 /** 从 computedStyle 读 CSS --primary 作为默认火花色（跟随场景切换） */
 function readThemePrimary(): string {
-  if (typeof window === "undefined") return "#d7ef83";
+  if (typeof window === "undefined") return FALLBACK_COLOR;
   const v = getComputedStyle(document.documentElement).getPropertyValue("--primary").trim();
-  return v || "#d7ef83";
+  return v || FALLBACK_COLOR;
 }
+
+/**
+ * 订阅「主题色可能变了」这个外部状态。
+ *
+ * 为什么不用 useState + useEffect 读一次：那样首帧渲染的是兜底色，
+ * 挂载后立刻 setState 又渲染一次，既闪一下又踩 react-hooks/set-state-in-effect。
+ * useSyncExternalStore 在提交阶段读取快照，首帧就是正确色，且服务端渲染
+ * 自动用 getServerSnapshot 的兜底色，不会 hydration 不一致。
+ */
+function subscribeThemeChange(onChange: () => void): () => void {
+  const mo = new MutationObserver(onChange);
+  mo.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-scene", "class", "style"],
+  });
+  window.addEventListener("theme-changed", onChange);
+  return () => {
+    mo.disconnect();
+    window.removeEventListener("theme-changed", onChange);
+  };
+}
+
+const getServerSnapshot = () => FALLBACK_COLOR;
 
 export default function ClickSpark({
   sparkColor,
@@ -43,18 +68,11 @@ export default function ClickSpark({
   const startTimeRef = useRef<number | null>(null);
 
   // 未传 sparkColor → 订阅 CSS 变量（场景切换时自动变色）
-  const [autoColor, setAutoColor] = useState<string>("hsl(var(--primary))");
-  useEffect(() => {
-    if (sparkColor !== undefined) return;
-    setAutoColor(readThemePrimary());
-    const mo = new MutationObserver(() => setAutoColor(readThemePrimary()));
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-scene", "class"] });
-    window.addEventListener("theme-changed" as any, () => setAutoColor(readThemePrimary()));
-    return () => {
-      mo.disconnect();
-      window.removeEventListener("theme-changed" as any, () => setAutoColor(readThemePrimary()));
-    };
-  }, [sparkColor]);
+  const autoColor = useSyncExternalStore(
+    subscribeThemeChange,
+    readThemePrimary,
+    getServerSnapshot
+  );
 
   const effectiveColor = sparkColor ?? autoColor;
 

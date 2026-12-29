@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthUser } from "@/lib/auth-utils";
 import { prisma } from "@/lib/prisma";
-import { completionsWithFallback } from "@/lib/model-pool";
+import { completionsWithFallback, MissingApiConfigError, describeApiError } from "@/lib/model-pool";
 
 // PATCH /api/conversations/[id]/title — 根据完整对话历史重新生成标题
 export async function PATCH(
@@ -72,10 +72,11 @@ export async function PATCH(
 
     return NextResponse.json({ title: newTitle, skipped: false });
   } catch (error) {
+    // 标题生成失败不该让整个对话不可用：前端拿到旧标题继续用就行
+    if (error instanceof MissingApiConfigError) {
+      return NextResponse.json({ error: error.message, code: "NO_API_CONFIG" }, { status: 428 });
+    }
     console.error("Update title error:", error);
-    return NextResponse.json(
-      { error: "Failed to update title" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: describeApiError(error) }, { status: 502 });
   }
 }

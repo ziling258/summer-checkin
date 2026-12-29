@@ -18,6 +18,7 @@
 
 import type { LearningContext, AgentAnalysis } from "./runtime";
 import type { DailyReport, StudyPattern, SubjectDetail } from "@/types";
+import { formatLocalDate } from "@/lib/date";
 
 // ---- 生成每日简报 ----
 
@@ -33,7 +34,8 @@ interface DailyReportInput {
 export function generateDailyReport(input: DailyReportInput): DailyReport {
   const { userId, context, analysis, pattern, subjectDetails, runId } = input;
 
-  const today = new Date().toISOString().slice(0, 10);
+  // 用本地时区取日期：toISOString() 是 UTC，在 Asia/Shanghai 下 08:00 前会写成昨天
+  const today = formatLocalDate();
 
   // 强弱项
   const strengths = pattern?.strongSubjects
@@ -86,7 +88,7 @@ export function generateDailyReport(input: DailyReportInput): DailyReport {
 /**
  * 将报告格式化为可读的 Markdown 文本（用于通知或展示）
  */
-export function formatReportAsMarkdown(report: DailyReport): string {
+export function formatReportAsMarkdown(report: DailyReport | WeeklyReport): string {
   const greeting = (() => {
     const hour = new Date().getHours();
     if (hour < 12) return "早上好";
@@ -94,11 +96,18 @@ export function formatReportAsMarkdown(report: DailyReport): string {
     return "晚上好";
   })();
 
+  const dailySummaries = "dailySummaries" in report ? report.dailySummaries : [];
+
   return [
     `${greeting}，这是你 ${report.date} 的学习小结 ☀️`,
     "",
     report.summary,
     "",
+    ...(dailySummaries.length > 0 ? [
+      `本周打卡情况：`,
+      ...dailySummaries,
+      "",
+    ] : []),
     `已经连续打卡 **${report.stats.streak} 天**，继续保持！`,
     "",
     ...(report.stats.todayFocusSessions > 0 ? [
@@ -131,12 +140,20 @@ interface WeeklyReportInput extends DailyReportInput {
   dailySummaries?: string[]; // 本周每天的 summary
 }
 
-export function generateWeeklyReport(input: WeeklyReportInput): DailyReport & { weekStart: string; weekEnd: string } {
+export type WeeklyReport = DailyReport & {
+  weekStart: string;
+  weekEnd: string;
+  /** 本周每天一行（"周一：已打卡"），让周报真的按天汇总而不是只换标题 */
+  dailySummaries: string[];
+};
+
+export function generateWeeklyReport(input: WeeklyReportInput): WeeklyReport {
   const daily = generateDailyReport(input);
   return {
     ...daily,
     date: `${input.weekStart} ~ ${input.weekEnd}`,
     weekStart: input.weekStart,
     weekEnd: input.weekEnd,
+    dailySummaries: input.dailySummaries ?? [],
   };
 }

@@ -1,45 +1,26 @@
-import OpenAI from "openai";
 import {
   completionsWithFallback,
-  createClientFor,
-  createModelFor,
-  pickModel,
-  type ModelTier,
 } from "@/lib/model-pool";
 
 // ============================================================
 // 模型来源统一走模型池（src/lib/model-pool.ts）：
-// - getAIModel(tier)     → 取某档第一个可用模型的 AI SDK 模型（streamText 用）
-// - createAIClient(tier) → 取某档第一个可用模型的原始 OpenAI 客户端
-// - 原始 completions 建议直接用 completionsWithFallback 获得「额度耗尽自动降级」
+// - 流式对话用 streamTextWithFallback，非流式用 completionsWithFallback，
+//   两者都自带「额度耗尽自动降级」，业务侧不需要自己挑模型。
 // 分档：HIGH = agent/文档/后台规划；LOW = 聊天室/标题/记忆/拆任务
 // ============================================================
 
 /**
- * 获取语言模型实例（AI SDK，用于 streamText）
- * @param tier 档位：HIGH（默认，agent/文档）或 LOW（聊天室等轻量面）
- */
-export function getAIModel(tier: ModelTier = "high") {
-  return createModelFor(pickModel(tier));
-}
-
-/**
  * 获取深度思考 provider options。
  * DeepSeek V4 系列默认就思考，所以这里不是「开关思考」而是「调深度」：
- * deepThink=true 时把 reasoning_effort 提到 max（想得更久更准），false 时返回 undefined，
+ * deepThink=true 时把 reasoningEffort 提到 max（想得更久更准），false 时返回 undefined，
  * 沿用模型池给该档的默认（HIGH=high，LOW=关思考）。
+ *
+ * 注意必须用 `reasoningEffort`：`@ai-sdk/openai` 只认这个字段并映射成请求体的
+ * `reasoning_effort`；之前写的 `extraBody` 不在 provider 的 schema 里，会被静默丢弃。
  */
 export function getDeepThinkOptions(deepThink: boolean) {
   if (!deepThink) return undefined;
-  return { openai: { extraBody: { reasoning_effort: "max" } } };
-}
-
-/**
- * 创建原始 OpenAI SDK 客户端（用于 generateChatTitle 等非流式场景）
- * @param tier 档位，默认 HIGH
- */
-export function createAIClient(tier: ModelTier = "high"): OpenAI {
-  return createClientFor(pickModel(tier));
+  return { openai: { reasoningEffort: "max" as const } };
 }
 
 /**
@@ -191,10 +172,14 @@ export const SYSTEM_PROMPT = `
 /**
  * 用 AI 根据首条消息自动生成对话标题
  *
+ * `userId` 是必填的：标题生成也要走**该用户自己的**端点。
+ * 以前这里是可选的，匿名/未登录时回退到部署方的 key —— BYOK 之后没有
+ * 「部署方的 key」这个概念了，所以改成必填，由 tsc 保证没有遗漏。
+ *
  * @param firstMessage - 用户的第一条消息
  * @returns 生成的短标题（不超过 20 字）
  */
-export async function generateChatTitle(firstMessage: string, userId?: string): Promise<string> {
+export async function generateChatTitle(firstMessage: string, userId: string): Promise<string> {
   const { data: response } = await completionsWithFallback(
     "low",
     (entry, client, extraBody) =>
@@ -211,7 +196,7 @@ export async function generateChatTitle(firstMessage: string, userId?: string): 
         temperature: 0.5,
         ...extraBody,
       }),
-    userId ? { userId, surface: "title" } : undefined
+    { userId, surface: "title" }
   );
 
   const title = response.choices[0]?.message?.content?.trim();

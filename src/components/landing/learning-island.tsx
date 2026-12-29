@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useMemo, useRef, useSyncExternalStore } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { ContactShadows, OrbitControls } from "@react-three/drei";
 import { MathUtils, type Group } from "three";
@@ -23,8 +23,6 @@ type Tile = {
   kind: TileKind;
   unlockOrder: number;
 };
-
-type SceneType = "rain" | "snow" | "cloud";
 
 // ── 场景调色板接口（新增 sceneLight 双场色 + villageTop 收归） ──
 interface ScenePalette {
@@ -162,11 +160,26 @@ function paletteForScene(scene: string | null | undefined): ScenePalette {
   if (scene === "cloud") return PALETTE_CLOUD;
   return PALETTE_RAIN;
 }
-function readSceneFromDOM(): SceneType {
-  if (typeof document === "undefined") return "rain";
-  const v = document.documentElement.dataset.scene as SceneType | undefined;
-  return v === "snow" || v === "cloud" ? v : "rain";
+
+/**
+ * 订阅 html[data-scene]，把「当前场景」当作外部状态读取。
+ *
+ * 之前是 useState + useEffect 里 setPalette：挂载后必多渲染一帧，
+ * 首屏还会出现「默认雨林色 → 真实场景色」的跳变。
+ * useSyncExternalStore 在提交阶段取快照，首帧就是正确配色。
+ */
+function subscribeScene(onChange: () => void): () => void {
+  if (typeof document === "undefined") return () => { };
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-scene"],
+  });
+  return () => observer.disconnect();
 }
+
+const getSceneSnapshot = () => document.documentElement.dataset.scene ?? "rain";
+const getServerSceneSnapshot = () => "rain";
 
 // ── 生成所有 tile ──
 const allTilesRaw: Array<{ x: number; z: number }> = [];
@@ -399,27 +412,6 @@ function TinyTree({ variant }: { variant: number }) {
   );
 }
 
-function TinyMountain({ variant }: { variant: number }) {
-  const palette = usePalette();
-  const h = 0.5 + (variant % 3) * 0.1;
-  return (
-    <group>
-      <mesh castShadow position={[0, h / 2, 0]} rotation={[0, variant * 0.42, 0]}>
-        <coneGeometry args={[0.22, h, 5]} />
-        <meshStandardMaterial color={palette.mountain1} flatShading roughness={1} />
-      </mesh>
-      <mesh castShadow position={[0.12, h * 0.34, 0.05]} rotation={[0, 0.5, 0]}>
-        <coneGeometry args={[0.13, h * 0.6, 5]} />
-        <meshStandardMaterial color={palette.mountain2} flatShading roughness={1} />
-      </mesh>
-      <mesh castShadow position={[-0.05, h - 0.05, 0]} rotation={[0, variant * 0.42, 0]}>
-        <coneGeometry args={[0.06, 0.12, 5]} />
-        <meshStandardMaterial color={palette.mountainSnow} flatShading roughness={0.95} />
-      </mesh>
-    </group>
-  );
-}
-
 function TinyFern({ variant }: { variant: number }) {
   const palette = usePalette();
   return (
@@ -455,7 +447,7 @@ function TinyRock({ variant }: { variant: number }) {
   );
 }
 
-function TinyHouse({ variant }: { variant: number }) {
+function TinyHouse() {
   const palette = usePalette();
   const woodColor = palette.treeTrunk;
   const roofColor = palette.villageRoof;
@@ -566,7 +558,7 @@ function TileDecoration({ tile, index }: { tile: Tile; index: number }) {
   if (kind === "water") return <TinyPond variant={index} />;
   if (kind === "river") return <RiverSurface />;
   if (kind === "waterfall") return <Waterfall />;
-  if (kind === "village") return <TinyHouse variant={index} />;
+  if (kind === "village") return <TinyHouse />;
   if (kind === "moss") {
     if ((tile.x * 7 + tile.z * 11 + 30) % 3 !== 0) return <TinyFern variant={index} />;
     return null;
@@ -732,22 +724,8 @@ export function LearningIsland({
   const unlockedCount = Math.min(totalTiles, INITIAL_TILES + totalCheckins * TILES_PER_CHECKIN);
 
   // ── 场景 → PALETTE：自动跟随 html[data-scene] 切换 ──
-  const [palette, setPalette] = useState<ScenePalette>(() => paletteForScene(readSceneFromDOM()));
-
-  useEffect(() => {
-    if (typeof document === "undefined") return;
-    // 初始状态
-    setPalette(paletteForScene(document.documentElement.dataset.scene));
-    // 监听场景切换（用户在 selector 点雨林/雪景）
-    const observer = new MutationObserver(() => {
-      setPalette(paletteForScene(document.documentElement.dataset.scene));
-    });
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-scene"],
-    });
-    return () => observer.disconnect();
-  }, []);
+  const scene = useSyncExternalStore(subscribeScene, getSceneSnapshot, getServerSceneSnapshot);
+  const palette = useMemo(() => paletteForScene(scene), [scene]);
 
   return (
     <PaletteContext.Provider value={palette}>

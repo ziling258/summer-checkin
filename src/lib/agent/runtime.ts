@@ -28,9 +28,10 @@ import { prisma } from "@/lib/prisma";
 import { completionsWithFallback } from "@/lib/model-pool";
 import { AGENT_COACH_PROMPT } from "./prompts";
 import { createDecision } from "./decisions";
-import { getRelevantMemories, formatMemoriesForPrompt, touchMemories } from "@/lib/memory";
+import { getRelevantMemories, touchMemories } from "@/lib/memory";
 import { createNotification } from "@/lib/notification";
 import { generateDailyReport, formatReportAsMarkdown } from "./report";
+import { formatLocalDate, startOfLocalDay } from "@/lib/date";
 import type { Prisma } from "@/lib/generated/prisma/client";
 
 // ---- 类型定义 ----
@@ -135,8 +136,7 @@ function asJson(value: unknown): Prisma.InputJsonValue {
 
 export async function observe(userId: string): Promise<LearningContext> {
   const now = new Date();
-  const todayStart = new Date(now);
-  todayStart.setHours(0, 0, 0, 0);
+  const todayStart = startOfLocalDay(now);
 
   // 并行收集所有数据
   const [
@@ -181,16 +181,17 @@ export async function observe(userId: string): Promise<LearningContext> {
 
   // ---- 统计（打卡仅为小岛计数：不含时长/科目/心情） ----
   // 连续打卡
+  // 日期键必须用本地时区（formatLocalDate），不能用 toISOString()：
+  // 后者是 UTC，在 Asia/Shanghai 下 00:00–07:59 的打卡会被算成前一天，连续打卡会凭空断掉。
   const checkDates = new Set(
-    allCheckins.map((c) => c.checkinDate.toISOString().slice(0, 10))
+    allCheckins.map((c) => formatLocalDate(c.checkinDate))
   );
   let streak = 0;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = startOfLocalDay();
   for (let i = 0; i < 365; i++) {
     const d = new Date(today);
     d.setDate(d.getDate() - i);
-    if (checkDates.has(d.toISOString().slice(0, 10))) {
+    if (checkDates.has(formatLocalDate(d))) {
       streak++;
     } else if (i > 0) break;
   }
@@ -217,7 +218,7 @@ export async function observe(userId: string): Promise<LearningContext> {
 
   // ---- 近期打卡（最近 7 次，仅日期） ----
   const recentCheckins = allCheckins.slice(0, 7).map((c) => ({
-    date: c.checkinDate.toISOString().slice(0, 10),
+    date: formatLocalDate(c.checkinDate),
   }));
 
   // ---- 今日专注（番茄钟，来自 StudyRecord） ----
@@ -312,7 +313,10 @@ export async function analyze(
           ],
           ...extraBody,
         }),
-      { userId, surface: "agent-bg" }
+      // enforce: 后台也不能绕过每日 token 限额。
+      // 超限时 completionsWithFallback 抛 UsageLimitError，被下面的 catch 接住，
+      // 自动降级到 fallbackAnalysis（纯规则），用户照样收到一份分析，只是不花钱。
+      { userId, surface: "agent-bg", enforce: true }
     );
 
     const text = response.choices[0]?.message?.content?.trim();
@@ -685,8 +689,21 @@ export async function runLearningAgent(
           output: asJson({
             stats: context.stats,
             plansCount: context.plans.length,
-            pendingTasks: context.pendingTasks.length,
+            pendingTasksCount: context.pendingTasks.length,
             memoriesCount: memories.length,
+            // 下面两个是给前端 coach 面板读取的结构化快照。
+            // 之前只存了 count，前端却按数组去读（.length / .filter），
+            // 于是 pendingTasks 变成一个数字，面板直接 TypeError 进 error 态。
+            plans: context.plans.map((p) => ({
+              id: p.id,
+              name: p.name,
+              progress: p.progress,
+            })),
+            pendingTasks: context.pendingTasks.map((t) => ({
+              id: t.id,
+              title: t.title,
+              status: "pending",
+            })),
           }),
           completedAt: new Date(),
         },

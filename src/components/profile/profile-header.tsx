@@ -2,14 +2,16 @@
 
 import { useState, useCallback } from "react";
 import { Button } from "@/components/ui/button";
-import { PencilSimple, Gear, CalendarBlank } from "@phosphor-icons/react";
+import { PencilSimple, Gear, CalendarBlank, Key } from "@phosphor-icons/react";
 import { format } from "date-fns";
 import { useRouter } from "next/navigation";
 import { AppAvatar } from "@/components/ui/app-avatar";
 import { ProfileForm } from "@/components/settings/profile-form";
 import { PasswordForm } from "@/components/settings/password-form";
+import { ApiKeyForm } from "@/components/settings/api-key-form";
 import { AvatarPicker } from "./avatar-picker";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import type { ApiConfigSummary } from "@/lib/ai-config";
 
 interface Props {
   user: {
@@ -19,12 +21,14 @@ interface Props {
     image: string | null;
     createdAt: Date;
   };
+  apiConfig: ApiConfigSummary;
 }
 
-export function ProfileHeader({ user }: Props) {
+export function ProfileHeader({ user, apiConfig }: Props) {
   const [editOpen, setEditOpen] = useState(false);
   const [pwdOpen, setPwdOpen] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
+  const [apiOpen, setApiOpen] = useState(false);
   const [avatarId, setAvatarId] = useState(user.image);
   const router = useRouter();
 
@@ -75,6 +79,11 @@ export function ProfileHeader({ user }: Props) {
                 <Gear className="h-4 w-4 mr-1.5" />
                 修改密码
               </Button>
+              <Button variant="outline" size="sm" onClick={() => setApiOpen(true)}>
+                <Key className="h-4 w-4 mr-1.5" />
+                API 设置
+                {!apiConfig.configured && <span className="ml-1.5 size-1.5 rounded-full bg-destructive" />}
+              </Button>
             </div>
           </div>
       </section>
@@ -97,6 +106,13 @@ export function ProfileHeader({ user }: Props) {
         <DialogContent className="max-w-md">
           <DialogTitle className="text-sm font-semibold mb-3">选择头像</DialogTitle>
           <AvatarPicker current={avatarId} onSelect={handleAvatarSelect} />
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={apiOpen} onOpenChange={setApiOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogTitle className="text-sm font-semibold mb-3">API 设置</DialogTitle>
+          <ApiKeyForm summary={apiConfig} />
         </DialogContent>
       </Dialog>
     </>
