@@ -1,3 +1,4 @@
+import type {Room} from '../src/lib/study-rooms';
 // @AI 聊天：复用项目同款 AI SDK，token 流式回推到房间
 // 聊天室里的雨宝是纯聊天好友；agent 类功能统一引导去智能体
 
@@ -49,15 +50,17 @@ const AI_USERS: Record<AiRole, { id: string; name: string; email: string }> = {
 };
 
 /**
- * 处理 @雨宝 触发：取最近全局消息作上下文 → 流式生成 → 落库 → 广播
+ * 处理 @雨宝 触发：取本房间最近消息作上下文 → 流式生成 → 落库 → 广播
  */
 export async function handleAI(
   prompt: string,
   userId?: string,
   aiRole: AiRole = "snarky",
   replyTo?: ReplyToDTO | null,
-  senderName?: string
+  senderName?: string,
+  room: Room = "大厅",
 ) {
+  const publish = (msg: unknown) => broadcast(msg, room);
   const cfg = AI_ROLE_CONFIG[aiRole];
   // 每次 AI 调用一个唯一 id，前端用它在多个并发流式中定位各自的占位气泡
   const requestId = `ai-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -83,9 +86,10 @@ export async function handleAI(
   } catch (e) {
     console.warn("[chatroom] 虚拟 AI 用户创建失败:", e);
   }
-  // 取最近 N 条消息作上下文（单房间全局流）
+  // 取最近 N 条消息作上下文（按主题隔离）
   // 群聊：给每条用户消息标注发送者【名字】，让雨宝能区分不同的人
   const recent = await prisma.chatMessage.findMany({
+    where: { room },
     orderBy: { createdAt: "desc" },
     take: config.aiContextMessages,
     include: { user: { select: { name: true } } },
@@ -103,7 +107,7 @@ export async function handleAI(
     return { role: "user" as const, content: `【${name}】${m.content}` };
   });
 
-  broadcast({ type: "ai:start", requestId, aiRole });
+  publish({ type: "ai:start", requestId, aiRole });
 
   // 聊天室走 LOW 档；模型与端点来自 @ 你的那位用户自己的 API 设置
   let stream: ReadableStream<string>;
@@ -121,28 +125,34 @@ export async function handleAI(
         messages: [...context, { role: "user" as const, content: userContent }],
       }),
       // 聊天室是交互式面：记账 + 限流，并使用该用户自己的 API
-      { userId, surface: "chatroom", enforce: true }
+      { userId, surface: "chatroom", enforce: true },
     );
     stream = pooled.stream;
     console.log(`[chatroom] 雨宝使用模型: ${pooled.model}`);
   } catch (err) {
     if (err instanceof UsageLimitError || isQuotaError(err)) {
       // 精力用完 / 余额不足：把「我宕机了，呃啊」当普通回复广播出去
-      broadcast({ type: "ai:delta", requestId, content: ENERGY_DOWN_MESSAGE });
+      publish({ type: "ai:delta", requestId, content: ENERGY_DOWN_MESSAGE });
       const saved = await prisma.chatMessage.create({
-        data: { role: "assistant", content: ENERGY_DOWN_MESSAGE, aiRole, userId: AI_USERS[aiRole].id },
+        data: {
+          room,
+          role: "assistant",
+          content: ENERGY_DOWN_MESSAGE,
+          aiRole,
+          userId: AI_USERS[aiRole].id,
+        },
       });
-      broadcast({ type: "ai:done", requestId, message: toDTO(saved, cfg.name) });
+      publish({ type: "ai:done", requestId, message: toDTO(saved, cfg.name) });
       return;
     }
     if (err instanceof MissingApiConfigError) {
       // 没配 Key：直接告诉这个人去设置，不影响群里其他人
       const hint = "我还没拿到你的 API Key，去「主页 → API 设置」配一个再 @ 我吧";
-      broadcast({ type: "ai:delta", requestId, content: hint });
+      publish({ type: "ai:delta", requestId, content: hint });
       const saved = await prisma.chatMessage.create({
-        data: { role: "assistant", content: hint, aiRole, userId: AI_USERS[aiRole].id },
+        data: { room, role: "assistant", content: hint, aiRole, userId: AI_USERS[aiRole].id },
       });
-      broadcast({ type: "ai:done", requestId, message: toDTO(saved, cfg.name) });
+      publish({ type: "ai:done", requestId, message: toDTO(saved, cfg.name) });
       return;
     }
     throw err;
@@ -155,17 +165,17 @@ export async function handleAI(
     if (done) break;
     if (value) {
       full += value;
-      broadcast({ type: "ai:delta", requestId, content: value });
+      publish({ type: "ai:delta", requestId, content: value });
     }
   }
 
   if (full.trim()) {
     console.log(
-      `[ws][消息] ${new Date().toLocaleTimeString("zh-CN", { hour12: false })} ${cfg.name}: ${full.length > 200 ? full.slice(0, 200) + "…" : full}`
+      `[ws][消息] ${new Date().toLocaleTimeString("zh-CN", { hour12: false })} ${cfg.name}: ${full.length > 200 ? full.slice(0, 200) + "…" : full}`,
     );
     const saved = await prisma.chatMessage.create({
-      data: { role: "assistant", content: full, aiRole, userId: AI_USERS[aiRole].id },
+      data: { room, role: "assistant", content: full, aiRole, userId: AI_USERS[aiRole].id },
     });
-    broadcast({ type: "ai:done", requestId, message: toDTO(saved, cfg.name) });
+    publish({ type: "ai:done", requestId, message: toDTO(saved, cfg.name) });
   }
 }

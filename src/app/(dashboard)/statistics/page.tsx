@@ -1,3 +1,4 @@
+import {FocusInsights} from '@/components/profile/focus-insights';
 import { requireAuth } from "@/lib/auth-utils";
 import { checkinDays, currentStreak, dayKey } from "@/lib/checkin-calendar";
 import { prisma } from "@/lib/prisma";
@@ -156,6 +157,7 @@ export default async function ProfilePage() {
         sessionCount={focusTotal._count._all}
       />
 
+      <FocusInsights userId={user.id} now={now}/>
       {/* 空状态 */}
       {plans.length === 0 && (
         <section className="rounded-lg border border-dashed border-white/10 py-16 text-center">

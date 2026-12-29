@@ -15,6 +15,9 @@ model User {
   image         String?
   password      String?
   bio           String?
+  roomStyle     Json?
+  claimedStreakCards Int @default(0)
+  rewardCards Int @default(0)
   theme         String   @default("system")
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -149,6 +152,7 @@ model Plan {
 
   user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   checkins Checkin[]
+  studyRecords StudyRecord[]
   tasks    PlanTask[]
 
   @@map("plan")
@@ -179,6 +183,7 @@ model PlanTask {
 }
 
 model Todo {
+  studyRecords StudyRecord[]
   id        String   @id @default(cuid())
   userId    String
   title     String
@@ -222,6 +227,10 @@ model StudyRecord {
   totalMinutes Float    @default(0)
   subject      String?
   checkinId    String?
+  planId       String?
+  todoId       String?
+  plan         Plan? @relation(fields: [planId], references: [id], onDelete: SetNull)
+  todo         Todo? @relation(fields: [todoId], references: [id], onDelete: SetNull)
   createdAt    DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -497,6 +506,7 @@ model AgentSchedule {
 }
 
 model ChatMessage {
+  room      String   @default("大厅")
   id        String   @id @default(cuid())
   userId    String?
   role      String   @default("user")
@@ -513,6 +523,7 @@ model ChatMessage {
 
   @@index([createdAt])
   @@index([replyToId])
+  @@index([room,createdAt])
   @@map("chatmessage")
 }
 

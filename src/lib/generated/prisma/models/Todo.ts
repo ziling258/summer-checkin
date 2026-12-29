@@ -190,6 +190,7 @@ export type TodoWhereInput = {
   completed?: Prisma.BoolFilter<"Todo"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Todo"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Todo"> | Date | string
+  studyRecords?: Prisma.StudyRecordListRelationFilter
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
 }
 
@@ -200,6 +201,7 @@ export type TodoOrderByWithRelationInput = {
   completed?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  studyRecords?: Prisma.StudyRecordOrderByRelationAggregateInput
   user?: Prisma.UserOrderByWithRelationInput
 }
 
@@ -213,6 +215,7 @@ export type TodoWhereUniqueInput = Prisma.AtLeast<{
   completed?: Prisma.BoolFilter<"Todo"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Todo"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Todo"> | Date | string
+  studyRecords?: Prisma.StudyRecordListRelationFilter
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
 }, "id">
 
@@ -246,6 +249,7 @@ export type TodoCreateInput = {
   completed?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  studyRecords?: Prisma.StudyRecordCreateNestedManyWithoutTodoInput
   user: Prisma.UserCreateNestedOneWithoutTodosInput
 }
 
@@ -256,6 +260,7 @@ export type TodoUncheckedCreateInput = {
   completed?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  studyRecords?: Prisma.StudyRecordUncheckedCreateNestedManyWithoutTodoInput
 }
 
 export type TodoUpdateInput = {
@@ -264,6 +269,7 @@ export type TodoUpdateInput = {
   completed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  studyRecords?: Prisma.StudyRecordUpdateManyWithoutTodoNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutTodosNestedInput
 }
 
@@ -274,6 +280,7 @@ export type TodoUncheckedUpdateInput = {
   completed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  studyRecords?: Prisma.StudyRecordUncheckedUpdateManyWithoutTodoNestedInput
 }
 
 export type TodoCreateManyInput = {
@@ -339,6 +346,11 @@ export type TodoMinOrderByAggregateInput = {
   updatedAt?: Prisma.SortOrder
 }
 
+export type TodoNullableScalarRelationFilter = {
+  is?: Prisma.TodoWhereInput | null
+  isNot?: Prisma.TodoWhereInput | null
+}
+
 export type TodoCreateNestedManyWithoutUserInput = {
   create?: Prisma.XOR<Prisma.TodoCreateWithoutUserInput, Prisma.TodoUncheckedCreateWithoutUserInput> | Prisma.TodoCreateWithoutUserInput[] | Prisma.TodoUncheckedCreateWithoutUserInput[]
   connectOrCreate?: Prisma.TodoCreateOrConnectWithoutUserInput | Prisma.TodoCreateOrConnectWithoutUserInput[]
@@ -381,12 +393,29 @@ export type TodoUncheckedUpdateManyWithoutUserNestedInput = {
   deleteMany?: Prisma.TodoScalarWhereInput | Prisma.TodoScalarWhereInput[]
 }
 
+export type TodoCreateNestedOneWithoutStudyRecordsInput = {
+  create?: Prisma.XOR<Prisma.TodoCreateWithoutStudyRecordsInput, Prisma.TodoUncheckedCreateWithoutStudyRecordsInput>
+  connectOrCreate?: Prisma.TodoCreateOrConnectWithoutStudyRecordsInput
+  connect?: Prisma.TodoWhereUniqueInput
+}
+
+export type TodoUpdateOneWithoutStudyRecordsNestedInput = {
+  create?: Prisma.XOR<Prisma.TodoCreateWithoutStudyRecordsInput, Prisma.TodoUncheckedCreateWithoutStudyRecordsInput>
+  connectOrCreate?: Prisma.TodoCreateOrConnectWithoutStudyRecordsInput
+  upsert?: Prisma.TodoUpsertWithoutStudyRecordsInput
+  disconnect?: Prisma.TodoWhereInput | boolean
+  delete?: Prisma.TodoWhereInput | boolean
+  connect?: Prisma.TodoWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.TodoUpdateToOneWithWhereWithoutStudyRecordsInput, Prisma.TodoUpdateWithoutStudyRecordsInput>, Prisma.TodoUncheckedUpdateWithoutStudyRecordsInput>
+}
+
 export type TodoCreateWithoutUserInput = {
   id?: string
   title: string
   completed?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  studyRecords?: Prisma.StudyRecordCreateNestedManyWithoutTodoInput
 }
 
 export type TodoUncheckedCreateWithoutUserInput = {
@@ -395,6 +424,7 @@ export type TodoUncheckedCreateWithoutUserInput = {
   completed?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  studyRecords?: Prisma.StudyRecordUncheckedCreateNestedManyWithoutTodoInput
 }
 
 export type TodoCreateOrConnectWithoutUserInput = {
@@ -435,6 +465,58 @@ export type TodoScalarWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"Todo"> | Date | string
 }
 
+export type TodoCreateWithoutStudyRecordsInput = {
+  id?: string
+  title: string
+  completed?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutTodosInput
+}
+
+export type TodoUncheckedCreateWithoutStudyRecordsInput = {
+  id?: string
+  userId: string
+  title: string
+  completed?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type TodoCreateOrConnectWithoutStudyRecordsInput = {
+  where: Prisma.TodoWhereUniqueInput
+  create: Prisma.XOR<Prisma.TodoCreateWithoutStudyRecordsInput, Prisma.TodoUncheckedCreateWithoutStudyRecordsInput>
+}
+
+export type TodoUpsertWithoutStudyRecordsInput = {
+  update: Prisma.XOR<Prisma.TodoUpdateWithoutStudyRecordsInput, Prisma.TodoUncheckedUpdateWithoutStudyRecordsInput>
+  create: Prisma.XOR<Prisma.TodoCreateWithoutStudyRecordsInput, Prisma.TodoUncheckedCreateWithoutStudyRecordsInput>
+  where?: Prisma.TodoWhereInput
+}
+
+export type TodoUpdateToOneWithWhereWithoutStudyRecordsInput = {
+  where?: Prisma.TodoWhereInput
+  data: Prisma.XOR<Prisma.TodoUpdateWithoutStudyRecordsInput, Prisma.TodoUncheckedUpdateWithoutStudyRecordsInput>
+}
+
+export type TodoUpdateWithoutStudyRecordsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  completed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutTodosNestedInput
+}
+
+export type TodoUncheckedUpdateWithoutStudyRecordsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  completed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
 export type TodoCreateManyUserInput = {
   id?: string
   title: string
@@ -449,6 +531,7 @@ export type TodoUpdateWithoutUserInput = {
   completed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  studyRecords?: Prisma.StudyRecordUpdateManyWithoutTodoNestedInput
 }
 
 export type TodoUncheckedUpdateWithoutUserInput = {
@@ -457,6 +540,7 @@ export type TodoUncheckedUpdateWithoutUserInput = {
   completed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  studyRecords?: Prisma.StudyRecordUncheckedUpdateManyWithoutTodoNestedInput
 }
 
 export type TodoUncheckedUpdateManyWithoutUserInput = {
@@ -468,6 +552,35 @@ export type TodoUncheckedUpdateManyWithoutUserInput = {
 }
 
 
+/**
+ * Count Type TodoCountOutputType
+ */
+
+export type TodoCountOutputType = {
+  studyRecords: number
+}
+
+export type TodoCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  studyRecords?: boolean | TodoCountOutputTypeCountStudyRecordsArgs
+}
+
+/**
+ * TodoCountOutputType without action
+ */
+export type TodoCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the TodoCountOutputType
+   */
+  select?: Prisma.TodoCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * TodoCountOutputType without action
+ */
+export type TodoCountOutputTypeCountStudyRecordsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.StudyRecordWhereInput
+}
+
 
 export type TodoSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -476,7 +589,9 @@ export type TodoSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   completed?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  studyRecords?: boolean | Prisma.Todo$studyRecordsArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  _count?: boolean | Prisma.TodoCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["todo"]>
 
 export type TodoSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -510,7 +625,9 @@ export type TodoSelectScalar = {
 
 export type TodoOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "title" | "completed" | "createdAt" | "updatedAt", ExtArgs["result"]["todo"]>
 export type TodoInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  studyRecords?: boolean | Prisma.Todo$studyRecordsArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  _count?: boolean | Prisma.TodoCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type TodoIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -522,6 +639,7 @@ export type TodoIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
 export type $TodoPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Todo"
   objects: {
+    studyRecords: Prisma.$StudyRecordPayload<ExtArgs>[]
     user: Prisma.$UserPayload<ExtArgs>
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -925,6 +1043,7 @@ readonly fields: TodoFieldRefs;
  */
 export interface Prisma__TodoClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  studyRecords<T extends Prisma.Todo$studyRecordsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Todo$studyRecordsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StudyRecordPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -1359,6 +1478,30 @@ export type TodoDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Internal
    * Limit how many Todos to delete.
    */
   limit?: number
+}
+
+/**
+ * Todo.studyRecords
+ */
+export type Todo$studyRecordsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the StudyRecord
+   */
+  select?: Prisma.StudyRecordSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the StudyRecord
+   */
+  omit?: Prisma.StudyRecordOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.StudyRecordInclude<ExtArgs> | null
+  where?: Prisma.StudyRecordWhereInput
+  orderBy?: Prisma.StudyRecordOrderByWithRelationInput | Prisma.StudyRecordOrderByWithRelationInput[]
+  cursor?: Prisma.StudyRecordWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.StudyRecordScalarFieldEnum | Prisma.StudyRecordScalarFieldEnum[]
 }
 
 /**

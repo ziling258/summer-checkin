@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { PencilSimple, Gear, CalendarBlank, Key } from "@phosphor-icons/react";
 import { format } from "date-fns";
@@ -31,6 +31,7 @@ export function ProfileHeader({ user, apiConfig }: Props) {
   const [apiOpen, setApiOpen] = useState(false);
   const [avatarId, setAvatarId] = useState(user.image);
   const router = useRouter();
+  useEffect(()=>{if(new URLSearchParams(location.search).get('setup')==='api')queueMicrotask(()=>setApiOpen(true))},[]);
 
   const handleAvatarSelect = useCallback((id: string) => {
     setAvatarId(id);
@@ -110,7 +111,7 @@ export function ProfileHeader({ user, apiConfig }: Props) {
       </Dialog>
 
       <Dialog open={apiOpen} onOpenChange={setApiOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-lg max-h-[88dvh] overflow-auto">
           <DialogTitle className="text-sm font-semibold mb-3">API 设置</DialogTitle>
           <ApiKeyForm summary={apiConfig} />
         </DialogContent>

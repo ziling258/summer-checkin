@@ -20,8 +20,20 @@ export type UserModel = runtime.Types.Result.DefaultSelection<Prisma.$UserPayloa
 
 export type AggregateUser = {
   _count: UserCountAggregateOutputType | null
+  _avg: UserAvgAggregateOutputType | null
+  _sum: UserSumAggregateOutputType | null
   _min: UserMinAggregateOutputType | null
   _max: UserMaxAggregateOutputType | null
+}
+
+export type UserAvgAggregateOutputType = {
+  claimedStreakCards: number | null
+  rewardCards: number | null
+}
+
+export type UserSumAggregateOutputType = {
+  claimedStreakCards: number | null
+  rewardCards: number | null
 }
 
 export type UserMinAggregateOutputType = {
@@ -32,6 +44,8 @@ export type UserMinAggregateOutputType = {
   image: string | null
   password: string | null
   bio: string | null
+  claimedStreakCards: number | null
+  rewardCards: number | null
   theme: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -45,6 +59,8 @@ export type UserMaxAggregateOutputType = {
   image: string | null
   password: string | null
   bio: string | null
+  claimedStreakCards: number | null
+  rewardCards: number | null
   theme: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -58,12 +74,25 @@ export type UserCountAggregateOutputType = {
   image: number
   password: number
   bio: number
+  roomStyle: number
+  claimedStreakCards: number
+  rewardCards: number
   theme: number
   createdAt: number
   updatedAt: number
   _all: number
 }
 
+
+export type UserAvgAggregateInputType = {
+  claimedStreakCards?: true
+  rewardCards?: true
+}
+
+export type UserSumAggregateInputType = {
+  claimedStreakCards?: true
+  rewardCards?: true
+}
 
 export type UserMinAggregateInputType = {
   id?: true
@@ -73,6 +102,8 @@ export type UserMinAggregateInputType = {
   image?: true
   password?: true
   bio?: true
+  claimedStreakCards?: true
+  rewardCards?: true
   theme?: true
   createdAt?: true
   updatedAt?: true
@@ -86,6 +117,8 @@ export type UserMaxAggregateInputType = {
   image?: true
   password?: true
   bio?: true
+  claimedStreakCards?: true
+  rewardCards?: true
   theme?: true
   createdAt?: true
   updatedAt?: true
@@ -99,6 +132,9 @@ export type UserCountAggregateInputType = {
   image?: true
   password?: true
   bio?: true
+  roomStyle?: true
+  claimedStreakCards?: true
+  rewardCards?: true
   theme?: true
   createdAt?: true
   updatedAt?: true
@@ -143,6 +179,18 @@ export type UserAggregateArgs<ExtArgs extends runtime.Types.Extensions.InternalA
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
+   * Select which fields to average
+  **/
+  _avg?: UserAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   *
+   * Select which fields to sum
+  **/
+  _sum?: UserSumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   *
    * Select which fields to find the minimum value
   **/
   _min?: UserMinAggregateInputType
@@ -173,6 +221,8 @@ export type UserGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
   take?: number
   skip?: number
   _count?: UserCountAggregateInputType | true
+  _avg?: UserAvgAggregateInputType
+  _sum?: UserSumAggregateInputType
   _min?: UserMinAggregateInputType
   _max?: UserMaxAggregateInputType
 }
@@ -185,10 +235,15 @@ export type UserGroupByOutputType = {
   image: string | null
   password: string | null
   bio: string | null
+  roomStyle: runtime.JsonValue | null
+  claimedStreakCards: number
+  rewardCards: number
   theme: string
   createdAt: Date
   updatedAt: Date
   _count: UserCountAggregateOutputType | null
+  _avg: UserAvgAggregateOutputType | null
+  _sum: UserSumAggregateOutputType | null
   _min: UserMinAggregateOutputType | null
   _max: UserMaxAggregateOutputType | null
 }
@@ -219,6 +274,9 @@ export type UserWhereInput = {
   image?: Prisma.StringNullableFilter<"User"> | string | null
   password?: Prisma.StringNullableFilter<"User"> | string | null
   bio?: Prisma.StringNullableFilter<"User"> | string | null
+  roomStyle?: Prisma.JsonNullableFilter<"User">
+  claimedStreakCards?: Prisma.IntFilter<"User"> | number
+  rewardCards?: Prisma.IntFilter<"User"> | number
   theme?: Prisma.StringFilter<"User"> | string
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
@@ -252,6 +310,9 @@ export type UserOrderByWithRelationInput = {
   image?: Prisma.SortOrderInput | Prisma.SortOrder
   password?: Prisma.SortOrderInput | Prisma.SortOrder
   bio?: Prisma.SortOrderInput | Prisma.SortOrder
+  roomStyle?: Prisma.SortOrderInput | Prisma.SortOrder
+  claimedStreakCards?: Prisma.SortOrder
+  rewardCards?: Prisma.SortOrder
   theme?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -288,6 +349,9 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   image?: Prisma.StringNullableFilter<"User"> | string | null
   password?: Prisma.StringNullableFilter<"User"> | string | null
   bio?: Prisma.StringNullableFilter<"User"> | string | null
+  roomStyle?: Prisma.JsonNullableFilter<"User">
+  claimedStreakCards?: Prisma.IntFilter<"User"> | number
+  rewardCards?: Prisma.IntFilter<"User"> | number
   theme?: Prisma.StringFilter<"User"> | string
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
@@ -321,12 +385,17 @@ export type UserOrderByWithAggregationInput = {
   image?: Prisma.SortOrderInput | Prisma.SortOrder
   password?: Prisma.SortOrderInput | Prisma.SortOrder
   bio?: Prisma.SortOrderInput | Prisma.SortOrder
+  roomStyle?: Prisma.SortOrderInput | Prisma.SortOrder
+  claimedStreakCards?: Prisma.SortOrder
+  rewardCards?: Prisma.SortOrder
   theme?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.UserCountOrderByAggregateInput
+  _avg?: Prisma.UserAvgOrderByAggregateInput
   _max?: Prisma.UserMaxOrderByAggregateInput
   _min?: Prisma.UserMinOrderByAggregateInput
+  _sum?: Prisma.UserSumOrderByAggregateInput
 }
 
 export type UserScalarWhereWithAggregatesInput = {
@@ -340,6 +409,9 @@ export type UserScalarWhereWithAggregatesInput = {
   image?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   password?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   bio?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  roomStyle?: Prisma.JsonNullableWithAggregatesFilter<"User">
+  claimedStreakCards?: Prisma.IntWithAggregatesFilter<"User"> | number
+  rewardCards?: Prisma.IntWithAggregatesFilter<"User"> | number
   theme?: Prisma.StringWithAggregatesFilter<"User"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
@@ -353,6 +425,9 @@ export type UserCreateInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -386,6 +461,9 @@ export type UserUncheckedCreateInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -419,6 +497,9 @@ export type UserUpdateInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -452,6 +533,9 @@ export type UserUncheckedUpdateInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -485,6 +569,9 @@ export type UserCreateManyInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -498,6 +585,9 @@ export type UserUpdateManyMutationInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -511,6 +601,9 @@ export type UserUncheckedUpdateManyInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -524,9 +617,17 @@ export type UserCountOrderByAggregateInput = {
   image?: Prisma.SortOrder
   password?: Prisma.SortOrder
   bio?: Prisma.SortOrder
+  roomStyle?: Prisma.SortOrder
+  claimedStreakCards?: Prisma.SortOrder
+  rewardCards?: Prisma.SortOrder
   theme?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+}
+
+export type UserAvgOrderByAggregateInput = {
+  claimedStreakCards?: Prisma.SortOrder
+  rewardCards?: Prisma.SortOrder
 }
 
 export type UserMaxOrderByAggregateInput = {
@@ -537,6 +638,8 @@ export type UserMaxOrderByAggregateInput = {
   image?: Prisma.SortOrder
   password?: Prisma.SortOrder
   bio?: Prisma.SortOrder
+  claimedStreakCards?: Prisma.SortOrder
+  rewardCards?: Prisma.SortOrder
   theme?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -550,9 +653,16 @@ export type UserMinOrderByAggregateInput = {
   image?: Prisma.SortOrder
   password?: Prisma.SortOrder
   bio?: Prisma.SortOrder
+  claimedStreakCards?: Prisma.SortOrder
+  rewardCards?: Prisma.SortOrder
   theme?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+}
+
+export type UserSumOrderByAggregateInput = {
+  claimedStreakCards?: Prisma.SortOrder
+  rewardCards?: Prisma.SortOrder
 }
 
 export type UserScalarRelationFilter = {
@@ -575,6 +685,14 @@ export type BoolFieldUpdateOperationsInput = {
 
 export type NullableStringFieldUpdateOperationsInput = {
   set?: string | null
+}
+
+export type IntFieldUpdateOperationsInput = {
+  set?: number
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
 }
 
 export type DateTimeFieldUpdateOperationsInput = {
@@ -859,6 +977,9 @@ export type UserCreateWithoutApiConfigInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -891,6 +1012,9 @@ export type UserUncheckedCreateWithoutApiConfigInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -939,6 +1063,9 @@ export type UserUpdateWithoutApiConfigInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -971,6 +1098,9 @@ export type UserUncheckedUpdateWithoutApiConfigInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1003,6 +1133,9 @@ export type UserCreateWithoutSessionsInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1035,6 +1168,9 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1083,6 +1219,9 @@ export type UserUpdateWithoutSessionsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1115,6 +1254,9 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1147,6 +1289,9 @@ export type UserCreateWithoutAccountsInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1179,6 +1324,9 @@ export type UserUncheckedCreateWithoutAccountsInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1227,6 +1375,9 @@ export type UserUpdateWithoutAccountsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1259,6 +1410,9 @@ export type UserUncheckedUpdateWithoutAccountsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1291,6 +1445,9 @@ export type UserCreateWithoutPlansInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1323,6 +1480,9 @@ export type UserUncheckedCreateWithoutPlansInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1371,6 +1531,9 @@ export type UserUpdateWithoutPlansInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1403,6 +1566,9 @@ export type UserUncheckedUpdateWithoutPlansInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1435,6 +1601,9 @@ export type UserCreateWithoutPlanTasksInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1467,6 +1636,9 @@ export type UserUncheckedCreateWithoutPlanTasksInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1515,6 +1687,9 @@ export type UserUpdateWithoutPlanTasksInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1547,6 +1722,9 @@ export type UserUncheckedUpdateWithoutPlanTasksInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1579,6 +1757,9 @@ export type UserCreateWithoutTodosInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1611,6 +1792,9 @@ export type UserUncheckedCreateWithoutTodosInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1659,6 +1843,9 @@ export type UserUpdateWithoutTodosInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1691,6 +1878,9 @@ export type UserUncheckedUpdateWithoutTodosInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1723,6 +1913,9 @@ export type UserCreateWithoutCheckinsInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1755,6 +1948,9 @@ export type UserUncheckedCreateWithoutCheckinsInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1803,6 +1999,9 @@ export type UserUpdateWithoutCheckinsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1835,6 +2034,9 @@ export type UserUncheckedUpdateWithoutCheckinsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1867,6 +2069,9 @@ export type UserCreateWithoutStudyRecordsInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1899,6 +2104,9 @@ export type UserUncheckedCreateWithoutStudyRecordsInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1947,6 +2155,9 @@ export type UserUpdateWithoutStudyRecordsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1979,6 +2190,9 @@ export type UserUncheckedUpdateWithoutStudyRecordsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2011,6 +2225,9 @@ export type UserCreateWithoutConversationsInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2043,6 +2260,9 @@ export type UserUncheckedCreateWithoutConversationsInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2091,6 +2311,9 @@ export type UserUpdateWithoutConversationsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2123,6 +2346,9 @@ export type UserUncheckedUpdateWithoutConversationsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2155,6 +2381,9 @@ export type UserCreateWithoutAgentRunsInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2187,6 +2416,9 @@ export type UserUncheckedCreateWithoutAgentRunsInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2235,6 +2467,9 @@ export type UserUpdateWithoutAgentRunsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2267,6 +2502,9 @@ export type UserUncheckedUpdateWithoutAgentRunsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2299,6 +2537,9 @@ export type UserCreateWithoutDecisionsInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2331,6 +2572,9 @@ export type UserUncheckedCreateWithoutDecisionsInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2379,6 +2623,9 @@ export type UserUpdateWithoutDecisionsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2411,6 +2658,9 @@ export type UserUncheckedUpdateWithoutDecisionsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2443,6 +2693,9 @@ export type UserCreateWithoutMemoriesInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2475,6 +2728,9 @@ export type UserUncheckedCreateWithoutMemoriesInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2523,6 +2779,9 @@ export type UserUpdateWithoutMemoriesInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2555,6 +2814,9 @@ export type UserUncheckedUpdateWithoutMemoriesInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2587,6 +2849,9 @@ export type UserCreateWithoutAiHistoriesInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2619,6 +2884,9 @@ export type UserUncheckedCreateWithoutAiHistoriesInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2667,6 +2935,9 @@ export type UserUpdateWithoutAiHistoriesInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2699,6 +2970,9 @@ export type UserUncheckedUpdateWithoutAiHistoriesInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2731,6 +3005,9 @@ export type UserCreateWithoutDocsInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2763,6 +3040,9 @@ export type UserUncheckedCreateWithoutDocsInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2811,6 +3091,9 @@ export type UserUpdateWithoutDocsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2843,6 +3126,9 @@ export type UserUncheckedUpdateWithoutDocsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2875,6 +3161,9 @@ export type UserCreateWithoutDocumentsInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2907,6 +3196,9 @@ export type UserUncheckedCreateWithoutDocumentsInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2955,6 +3247,9 @@ export type UserUpdateWithoutDocumentsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2987,6 +3282,9 @@ export type UserUncheckedUpdateWithoutDocumentsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3019,6 +3317,9 @@ export type UserCreateWithoutKnowledgeDocsInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -3051,6 +3352,9 @@ export type UserUncheckedCreateWithoutKnowledgeDocsInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -3099,6 +3403,9 @@ export type UserUpdateWithoutKnowledgeDocsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3131,6 +3438,9 @@ export type UserUncheckedUpdateWithoutKnowledgeDocsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3163,6 +3473,9 @@ export type UserCreateWithoutNotificationsInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -3195,6 +3508,9 @@ export type UserUncheckedCreateWithoutNotificationsInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -3243,6 +3559,9 @@ export type UserUpdateWithoutNotificationsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3275,6 +3594,9 @@ export type UserUncheckedUpdateWithoutNotificationsInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3307,6 +3629,9 @@ export type UserCreateWithoutSchedulesInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -3339,6 +3664,9 @@ export type UserUncheckedCreateWithoutSchedulesInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -3387,6 +3715,9 @@ export type UserUpdateWithoutSchedulesInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3419,6 +3750,9 @@ export type UserUncheckedUpdateWithoutSchedulesInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3451,6 +3785,9 @@ export type UserCreateWithoutChatMessagesInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -3483,6 +3820,9 @@ export type UserUncheckedCreateWithoutChatMessagesInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -3531,6 +3871,9 @@ export type UserUpdateWithoutChatMessagesInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3563,6 +3906,9 @@ export type UserUncheckedUpdateWithoutChatMessagesInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3595,6 +3941,9 @@ export type UserCreateWithoutTokenUsagesInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -3627,6 +3976,9 @@ export type UserUncheckedCreateWithoutTokenUsagesInput = {
   image?: string | null
   password?: string | null
   bio?: string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: number
+  rewardCards?: number
   theme?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -3675,6 +4027,9 @@ export type UserUpdateWithoutTokenUsagesInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3707,6 +4062,9 @@ export type UserUncheckedUpdateWithoutTokenUsagesInput = {
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomStyle?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  claimedStreakCards?: Prisma.IntFieldUpdateOperationsInput | number
+  rewardCards?: Prisma.IntFieldUpdateOperationsInput | number
   theme?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3932,6 +4290,9 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   image?: boolean
   password?: boolean
   bio?: boolean
+  roomStyle?: boolean
+  claimedStreakCards?: boolean
+  rewardCards?: boolean
   theme?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -3966,6 +4327,9 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   image?: boolean
   password?: boolean
   bio?: boolean
+  roomStyle?: boolean
+  claimedStreakCards?: boolean
+  rewardCards?: boolean
   theme?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -3979,6 +4343,9 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   image?: boolean
   password?: boolean
   bio?: boolean
+  roomStyle?: boolean
+  claimedStreakCards?: boolean
+  rewardCards?: boolean
   theme?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -3992,12 +4359,15 @@ export type UserSelectScalar = {
   image?: boolean
   password?: boolean
   bio?: boolean
+  roomStyle?: boolean
+  claimedStreakCards?: boolean
+  rewardCards?: boolean
   theme?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "emailVerified" | "image" | "password" | "bio" | "theme" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "emailVerified" | "image" | "password" | "bio" | "roomStyle" | "claimedStreakCards" | "rewardCards" | "theme" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   sessions?: boolean | Prisma.User$sessionsArgs<ExtArgs>
   accounts?: boolean | Prisma.User$accountsArgs<ExtArgs>
@@ -4056,6 +4426,9 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     image: string | null
     password: string | null
     bio: string | null
+    roomStyle: runtime.JsonValue | null
+    claimedStreakCards: number
+    rewardCards: number
     theme: string
     createdAt: Date
     updatedAt: Date
@@ -4509,6 +4882,9 @@ export interface UserFieldRefs {
   readonly image: Prisma.FieldRef<"User", 'String'>
   readonly password: Prisma.FieldRef<"User", 'String'>
   readonly bio: Prisma.FieldRef<"User", 'String'>
+  readonly roomStyle: Prisma.FieldRef<"User", 'Json'>
+  readonly claimedStreakCards: Prisma.FieldRef<"User", 'Int'>
+  readonly rewardCards: Prisma.FieldRef<"User", 'Int'>
   readonly theme: Prisma.FieldRef<"User", 'String'>
   readonly createdAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"User", 'DateTime'>

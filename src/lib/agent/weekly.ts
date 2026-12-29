@@ -42,7 +42,13 @@ export async function createWeeklyReportNotification(userId: string) {
   const weekStartKey = formatLocalDate(weekStartDate);
   const todayKey = formatLocalDate(now);
   const checkinDays = new Set(context.recentCheckins.map((c) => c.date));
-  const dailySummaries: string[] = [];
+  const records = await prisma.studyRecord.findMany({
+    where: { userId, date: { gte: weekStartDate, lte: now }, checkinId: { startsWith: "focus-" } },
+    select: { totalMinutes: true, date: true },
+  });
+  const dailySummaries: string[] = [
+    "本周共专注 " + Math.round(records.reduce((n, x) => n + x.totalMinutes, 0)) + " 分钟",
+  ];
   for (let i = 0; i < 7; i++) {
     const d = new Date(weekStartDate);
     d.setDate(d.getDate() + i);
@@ -51,7 +57,12 @@ export async function createWeeklyReportNotification(userId: string) {
     // getDay(): 0=周日 → 显示成"周一…周日"
     const weekday = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"][d.getDay()];
     dailySummaries.push(
-      checkinDays.has(key) ? `- ${key} ${weekday}：已打卡 ✅` : `- ${key} ${weekday}：未打卡`
+      (checkinDays.has(key) ? `- ${key} ${weekday}：已打卡 ✅` : `- ${key} ${weekday}：未打卡`) +
+        " · 专注 " +
+        Math.round(
+          records.filter((r) => formatLocalDate(r.date) === key).reduce((n, x) => n + x.totalMinutes, 0),
+        ) +
+        " 分钟",
     );
   }
 

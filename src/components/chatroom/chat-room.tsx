@@ -1,4 +1,7 @@
 "use client";
+import { useRouter } from "next/navigation";
+import { rooms, type Room, type Presence } from "@/lib/study-rooms";
+import { sendClock } from "@/lib/room-command";
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -50,7 +53,7 @@ type ServerMessage =
   | { type: "ai:start"; requestId: string; aiRole: "gentle" | "snarky" }
   | { type: "ai:delta"; requestId: string; content: string }
   | { type: "ai:done"; requestId: string; message: ChatMessage }
-  | { type: "presence"; online: number }
+  | Presence
   | { type: "pong" }
   | { type: "error"; code: string; reason: string };
 
@@ -90,6 +93,13 @@ function senderKey(m: ChatMessage): string {
 }
 
 export function ChatRoom() {
+ const router = useRouter();
+ const [room, setRoom] = useState<Room>("大厅");
+ const channel = useRef<Room>("大厅");
+ const [presence, showPresence] = useState<Presence | null>(null);
+ const studying = useRef(false);
+ const requested = useRef(false);
+
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
@@ -153,12 +163,32 @@ export function ChatRoom() {
     myIdRef.current = myId;
   }, [myId]);
 
+  useEffect(() => {
+    function report(e: Event) {
+      studying.current = !!(e as CustomEvent).detail;
+      if (wsRef.current?.readyState === WebSocket.OPEN)
+        wsRef.current.send(JSON.stringify({ type: "focus", active: studying.current }));
+    }
+    window.addEventListener("room:presence", report);
+    return () => window.removeEventListener("room:presence", report);
+  }, []);
+  const join = useCallback(
+    (until: number) => {
+      if (!myIdRef.current) return;
+      sendClock(myIdRef.current, { start: true, minutes: 25, until });
+      setOpen(false);
+      router.push("/dashboard");
+    },
+    [router],
+  );
   const loadHistory = useCallback(() => {
     // 打开本次拉取窗口：期间实时到达的消息缓存起来，替换快照时补回
     liveWindow.current = [];
-    fetch("/api/chat/messages", { cache: "no-store" })
+    const current=channel.current;
+    fetch('/api/chat/messages?room='+encodeURIComponent(current), { cache: "no-store" })
       .then((r) => r.json())
       .then((d) => {
+        if(current!==channel.current)return;
         const list: ChatMessage[] = (d.messages ?? []).map(
           (m: {
             id: string;
@@ -263,7 +293,13 @@ export function ChatRoom() {
         }
         break;
       case "presence":
+        if (msg.room !== channel.current) return;
+        showPresence(msg);
         setOnline(msg.online);
+        if (requested.current && msg.until) {
+          requested.current = false;
+          join(msg.until);
+        }
         break;
       case "message": {
         const m = msg.message;
@@ -334,7 +370,7 @@ export function ChatRoom() {
       default:
         break;
     }
-  }, []);
+  }, [join]);
 
   // 连接：断线后按指数退避自动重连（1s → 2s → 4s … 封顶 30s，带 ±20% 抖动）
   // 手动点「重试」会重置退避计数，立即重连
@@ -349,6 +385,8 @@ export function ChatRoom() {
       wsRef.current = ws;
 
       ws.onopen = () => {
+        ws.send(JSON.stringify({ type: "join", room: channel.current }));
+        ws.send(JSON.stringify({ type: "focus", active: studying.current }));
         attempt = 0;
         setConnected(true);
         setReconnecting(false);
@@ -576,15 +614,17 @@ export function ChatRoom() {
   return (
     <>
       <Tooltip>
-        <TooltipTrigger render={
-          <button
-            type="button"
-            onClick={openChat}
-            aria-label="打开聊天室"
-            data-tour="chatroom-entry"
-            className="relative flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_0_16px_color-mix(in_srgb,var(--theme-primary)_45%,transparent)] transition-all hover:scale-105 hover:brightness-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
-          />
-        }>
+        <TooltipTrigger
+          render={
+            <button
+              type="button"
+              onClick={openChat}
+              aria-label="打开聊天室"
+              data-tour="chatroom-entry"
+              className="relative flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_0_16px_color-mix(in_srgb,var(--theme-primary)_45%,transparent)] transition-all hover:scale-105 hover:brightness-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+            />
+          }
+        >
           <ChatsCircle className="size-4" weight="fill" />
           {/* 深色小圆点提示有新消息（配白晕，在主题色填充底上区分开），不显示条数 */}
           {unread > 0 && (
@@ -606,9 +646,7 @@ export function ChatRoom() {
           className="chatroom-dialog flex flex-col gap-0 overflow-hidden rounded-2xl border border-border bg-background p-0 text-foreground"
         >
           <DialogTitle className="sr-only">学习聊天室</DialogTitle>
-          <DialogDescription className="sr-only">
-            多人实时聊天，@雨宝 唤起 雨宝
-          </DialogDescription>
+          <DialogDescription className="sr-only">多人实时聊天，@雨宝 唤起 雨宝</DialogDescription>
 
           {/* 头部 */}
           <header className="relative flex h-14 shrink-0 items-center gap-2 border-b border-border/60 px-3 sm:px-4">
@@ -616,13 +654,9 @@ export function ChatRoom() {
               <ChatsCircle className="size-4" weight="fill" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold leading-tight">
-                聊天室
-              </p>
+              <p className="truncate text-sm font-semibold leading-tight">聊天室</p>
               <p className="truncate text-[11px] text-muted-foreground">
-                {connected
-                  ? `${online} 人在线`
-                  : "连接中断"}
+                {connected ? `${online} 人在线` : "连接中断"}
               </p>
             </div>
             <div className="flex items-center gap-1.5">
@@ -643,13 +677,15 @@ export function ChatRoom() {
                 </button>
               )}
               <Tooltip>
-                <TooltipTrigger render={
-                  <button
-                    onClick={() => setOpen(false)}
-                    aria-label="关闭"
-                    className="flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
-                  />
-                }>
+                <TooltipTrigger
+                  render={
+                    <button
+                      onClick={() => setOpen(false)}
+                      aria-label="关闭"
+                      className="flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
+                    />
+                  }
+                >
                   <X className="size-4" />
                 </TooltipTrigger>
                 <TooltipContent>关闭</TooltipContent>
@@ -657,6 +693,62 @@ export function ChatRoom() {
             </div>
           </header>
 
+          <div className="space-y-2 border-b border-white/10 p-3 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                className="rounded bg-background p-1"
+                aria-label="主题自习室"
+                value={room}
+                disabled={!connected}
+                onChange={(e) => {
+                  const next = e.target.value as Room;
+                  channel.current = next;
+                  requested.current = false;
+                  setRoom(next);
+                  setMessages([]);
+                  showPresence(null);
+                  setReplyTarget(null);
+                  setInput("");
+                  setUnread(0);
+                  wsRef.current?.send(JSON.stringify({ type: "join", room: next }));
+                  loadHistory();
+                }}
+              >
+                {rooms.map((r) => (
+                  <option key={r}>{r}</option>
+                ))}
+              </select>
+              <button
+                disabled={!connected}
+                className="ml-auto rounded-full bg-primary/15 px-3 py-2 text-primary"
+                onClick={() => {
+                  if (presence?.until) {
+                    join(presence.until);
+                    return;
+                  }
+                  requested.current = true;
+                  wsRef.current?.send(JSON.stringify({ type: "together" }));
+                }}
+              >
+                {presence?.until
+                  ? "加入共学 · " +
+                    new Date(presence.until).toLocaleTimeString("zh-CN", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    }) +
+                    " 结束"
+                  : "发起 25 分钟共学"}
+              </button>
+            </div>
+            <div className="flex gap-3 overflow-x-auto whitespace-nowrap">
+              {connected &&
+                presence?.members.map((m, i) => (
+                  <span className={m.focusing ? "text-primary" : "opacity-60"} key={i}>
+                    {m.name} · {m.focusing ? "专注中" : "在线"}
+                  </span>
+                ))}
+            </div>
+          </div>
           {/* 主体 */}
           <div className="relative flex min-h-0 flex-1 flex-col">
             {/* 聊天区 */}
@@ -671,9 +763,7 @@ export function ChatRoom() {
                     <div className="flex size-14 items-center justify-center rounded-2xl bg-primary/12 text-primary">
                       <ChatsCircle className="size-7" weight="fill" />
                     </div>
-                    <h3 className="mt-4 text-base font-semibold">
-                      开始聊天吧
-                    </h3>
+                    <h3 className="mt-4 text-base font-semibold">开始聊天吧</h3>
                     <p className="mt-1.5 max-w-xs text-sm leading-6 text-muted-foreground">
                       和伙伴一起交流，输入 @ 唤起嘴欠宝 / 温柔宝
                     </p>
@@ -695,15 +785,12 @@ export function ChatRoom() {
                       // 间隔超过 5 分钟也不合并，显示独立时间戳
                       const tooFarApart =
                         prev &&
-                        new Date(m.createdAt).getTime() -
-                          new Date(prev.createdAt).getTime() >
+                        new Date(m.createdAt).getTime() - new Date(prev.createdAt).getTime() >
                           5 * 60 * 1000;
                       const isMine = m.userId !== null && m.userId === myId;
                       // 对「我」的引用回复（用于滚动感知标记已读）
                       const isReplyToMe =
-                        m.replyTo?.userId != null &&
-                        m.replyTo.userId === myId &&
-                        m.userId !== myId;
+                        m.replyTo?.userId != null && m.replyTo.userId === myId && m.userId !== myId;
                       return (
                         <MessageRow
                           key={m.id}
@@ -733,24 +820,28 @@ export function ChatRoom() {
                         onMouseEnter={() => setMentionIndex(0)}
                         className={cn(
                           "flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 transition-colors",
-                          mentionIndex === 0 ? "bg-primary/12" : "hover:bg-primary/8"
+                          mentionIndex === 0 ? "bg-primary/12" : "hover:bg-primary/8",
                         )}
                       >
-                        <span className={cn(
-                          "flex size-7 items-center justify-center",
-                          "rounded-full",
-                          "bg-pink-200",
-                          "ring-1 ring-pink-200/60",
-                          "shadow-[0_0_0_1px_rgba(255,255,255,0.5)_inset,0_4px_12px_rgba(244,114,182,0.25)]",
-                          "text-pink-900",
-                        )}>
+                        <span
+                          className={cn(
+                            "flex size-7 items-center justify-center",
+                            "rounded-full",
+                            "bg-pink-200",
+                            "ring-1 ring-pink-200/60",
+                            "shadow-[0_0_0_1px_rgba(255,255,255,0.5)_inset,0_4px_12px_rgba(244,114,182,0.25)]",
+                            "text-pink-900",
+                          )}
+                        >
                           <Sparkle className="size-4" weight="fill" />
                         </span>
                         <span className="text-left">
                           <span className="block text-xs font-medium text-foreground">温柔宝</span>
                           <span className="block text-[10px] text-muted-foreground">温柔版</span>
                         </span>
-                        {mentionIndex === 0 && <ArrowRight className="ml-1 size-3 shrink-0 text-primary" />}
+                        {mentionIndex === 0 && (
+                          <ArrowRight className="ml-1 size-3 shrink-0 text-primary" />
+                        )}
                       </button>
                       <button
                         type="button"
@@ -758,24 +849,28 @@ export function ChatRoom() {
                         onMouseEnter={() => setMentionIndex(1)}
                         className={cn(
                           "flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 transition-colors",
-                          mentionIndex === 1 ? "bg-primary/12" : "hover:bg-primary/8"
+                          mentionIndex === 1 ? "bg-primary/12" : "hover:bg-primary/8",
                         )}
                       >
-                        <span className={cn(
-                          "flex size-7 items-center justify-center",
-                          "rounded-full",
-                          "bg-primary",
-                          "ring-1 ring-primary/40",
-                          "shadow-[0_0_0_1px_rgba(255,255,255,0.22)_inset,0_4px_12px_rgba(0,0,0,0.20),0_0_18px_color-mix(in_oklab,var(--color-primary)_30%,transparent)]",
-                          "text-[color:color-mix(in_oklab,var(--color-primary-foreground)_55%,white)]",
-                        )}>
+                        <span
+                          className={cn(
+                            "flex size-7 items-center justify-center",
+                            "rounded-full",
+                            "bg-primary",
+                            "ring-1 ring-primary/40",
+                            "shadow-[0_0_0_1px_rgba(255,255,255,0.22)_inset,0_4px_12px_rgba(0,0,0,0.20),0_0_18px_color-mix(in_oklab,var(--color-primary)_30%,transparent)]",
+                            "text-[color:color-mix(in_oklab,var(--color-primary-foreground)_55%,white)]",
+                          )}
+                        >
                           <Sparkle className="size-4" weight="fill" />
                         </span>
                         <span className="text-left">
                           <span className="block text-xs font-medium text-foreground">嘴欠宝</span>
                           <span className="block text-[10px] text-muted-foreground">嘴欠版</span>
                         </span>
-                        {mentionIndex === 1 && <ArrowRight className="ml-1 size-3 shrink-0 text-primary" />}
+                        {mentionIndex === 1 && (
+                          <ArrowRight className="ml-1 size-3 shrink-0 text-primary" />
+                        )}
                       </button>
                     </div>
                   )}
@@ -795,17 +890,19 @@ export function ChatRoom() {
                           </p>
                         </div>
                         <Tooltip>
-                          <TooltipTrigger render={
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setReplyTarget(null);
-                                focusInput();
-                              }}
-                              className="shrink-0 rounded-full p-1 text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
-                              aria-label="取消回复"
-                            />
-                          }>
+                          <TooltipTrigger
+                            render={
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setReplyTarget(null);
+                                  focusInput();
+                                }}
+                                className="shrink-0 rounded-full p-1 text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
+                                aria-label="取消回复"
+                              />
+                            }
+                          >
                             <X className="size-3.5" />
                           </TooltipTrigger>
                           <TooltipContent>取消回复</TooltipContent>
@@ -813,60 +910,67 @@ export function ChatRoom() {
                       </div>
                     )}
                     <div className="flex items-end gap-2">
-                    <textarea
-                      ref={inputRef}
-                      value={input}
-                      onChange={(e) => {
-                        const value = e.target.value;
-                        setInput(value);
-                        setMentionAt(findActiveMention(value, e.target.selectionStart ?? value.length));
-                      }}
-                      onSelect={(e) =>
-                        setMentionAt(
-                          findActiveMention(e.currentTarget.value, e.currentTarget.selectionStart ?? 0)
-                        )
-                      }
-                      onKeyDown={(e) => {
-                        if (mentionAt !== null) {
-                          // @ 面板：↑/↓ 切换高亮，Enter 选中当前项
-                          if (e.key === "ArrowDown") {
-                            e.preventDefault();
-                            setMentionIndex((i) => (i + 1) % 2);
-                            return;
-                          }
-                          if (e.key === "ArrowUp") {
-                            e.preventDefault();
-                            setMentionIndex((i) => (i - 1 + 2) % 2);
-                            return;
+                      <textarea
+                        ref={inputRef}
+                        value={input}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          setInput(value);
+                          setMentionAt(
+                            findActiveMention(value, e.target.selectionStart ?? value.length),
+                          );
+                        }}
+                        onSelect={(e) =>
+                          setMentionAt(
+                            findActiveMention(
+                              e.currentTarget.value,
+                              e.currentTarget.selectionStart ?? 0,
+                            ),
+                          )
+                        }
+                        onKeyDown={(e) => {
+                          if (mentionAt !== null) {
+                            // @ 面板：↑/↓ 切换高亮，Enter 选中当前项
+                            if (e.key === "ArrowDown") {
+                              e.preventDefault();
+                              setMentionIndex((i) => (i + 1) % 2);
+                              return;
+                            }
+                            if (e.key === "ArrowUp") {
+                              e.preventDefault();
+                              setMentionIndex((i) => (i - 1 + 2) % 2);
+                              return;
+                            }
+                            if (e.key === "Enter" && !e.shiftKey) {
+                              e.preventDefault();
+                              selectMention(mentionIndex === 0 ? "gentle" : "snarky");
+                              return;
+                            }
                           }
                           if (e.key === "Enter" && !e.shiftKey) {
                             e.preventDefault();
-                            selectMention(mentionIndex === 0 ? "gentle" : "snarky");
-                            return;
+                            send();
                           }
-                        }
-                        if (e.key === "Enter" && !e.shiftKey) {
-                          e.preventDefault();
-                          send();
-                        }
-                      }}
-                      rows={1}
-                      placeholder="说点什么… 输入 @ 唤起嘴欠宝 / 温柔宝"
-                      className="max-h-32 min-h-6 flex-1 resize-none border-0 bg-transparent py-1.5 text-sm text-foreground outline-none placeholder:text-muted-foreground/60"
-                    />
-                    <Tooltip>
-                      <TooltipTrigger render={
-                        <button
-                          onClick={send}
-                          disabled={!input.trim() || !connected}
-                          className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground transition hover:bg-primary/90 disabled:opacity-40"
-                          aria-label="发送"
-                        />
-                      }>
-                        <PaperPlaneTilt className="size-4" weight="fill" />
-                      </TooltipTrigger>
-                      <TooltipContent>发送</TooltipContent>
-                    </Tooltip>
+                        }}
+                        rows={1}
+                        placeholder="说点什么… 输入 @ 唤起嘴欠宝 / 温柔宝"
+                        className="max-h-32 min-h-6 flex-1 resize-none border-0 bg-transparent py-1.5 text-sm text-foreground outline-none placeholder:text-muted-foreground/60"
+                      />
+                      <Tooltip>
+                        <TooltipTrigger
+                          render={
+                            <button
+                              onClick={send}
+                              disabled={!input.trim() || !connected}
+                              className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground transition hover:bg-primary/90 disabled:opacity-40"
+                              aria-label="发送"
+                            />
+                          }
+                        >
+                          <PaperPlaneTilt className="size-4" weight="fill" />
+                        </TooltipTrigger>
+                        <TooltipContent>发送</TooltipContent>
+                      </Tooltip>
                     </div>
                   </div>
                 </div>
@@ -911,12 +1015,8 @@ export function ChatRoom() {
           {/* 断线遮罩 */}
           {!connected && (
             <div className="absolute inset-0 z-50 flex items-center justify-center">
-              <div
-                className="absolute inset-0 bg-background/80"
-              />
-              <div
-                className="relative mx-4 w-full max-w-xs overflow-hidden rounded-2xl border border-border p-6 text-center bg-background"
-              >
+              <div className="absolute inset-0 bg-background/80" />
+              <div className="relative mx-4 w-full max-w-xs overflow-hidden rounded-2xl border border-border p-6 text-center bg-background">
                 {/* 主题装饰 */}
                 <div className="pointer-events-none absolute -left-10 -top-10 h-32 w-32 rounded-full bg-primary/15 blur-3xl" />
                 <div className="pointer-events-none absolute -right-8 -bottom-8 h-24 w-24 rounded-full bg-primary/10 blur-3xl" />

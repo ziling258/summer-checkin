@@ -41,6 +41,8 @@ export type StudyRecordMinAggregateOutputType = {
   totalMinutes: number | null
   subject: string | null
   checkinId: string | null
+  planId: string | null
+  todoId: string | null
   createdAt: Date | null
 }
 
@@ -51,6 +53,8 @@ export type StudyRecordMaxAggregateOutputType = {
   totalMinutes: number | null
   subject: string | null
   checkinId: string | null
+  planId: string | null
+  todoId: string | null
   createdAt: Date | null
 }
 
@@ -61,6 +65,8 @@ export type StudyRecordCountAggregateOutputType = {
   totalMinutes: number
   subject: number
   checkinId: number
+  planId: number
+  todoId: number
   createdAt: number
   _all: number
 }
@@ -81,6 +87,8 @@ export type StudyRecordMinAggregateInputType = {
   totalMinutes?: true
   subject?: true
   checkinId?: true
+  planId?: true
+  todoId?: true
   createdAt?: true
 }
 
@@ -91,6 +99,8 @@ export type StudyRecordMaxAggregateInputType = {
   totalMinutes?: true
   subject?: true
   checkinId?: true
+  planId?: true
+  todoId?: true
   createdAt?: true
 }
 
@@ -101,6 +111,8 @@ export type StudyRecordCountAggregateInputType = {
   totalMinutes?: true
   subject?: true
   checkinId?: true
+  planId?: true
+  todoId?: true
   createdAt?: true
   _all?: true
 }
@@ -198,6 +210,8 @@ export type StudyRecordGroupByOutputType = {
   totalMinutes: number
   subject: string | null
   checkinId: string | null
+  planId: string | null
+  todoId: string | null
   createdAt: Date
   _count: StudyRecordCountAggregateOutputType | null
   _avg: StudyRecordAvgAggregateOutputType | null
@@ -231,7 +245,11 @@ export type StudyRecordWhereInput = {
   totalMinutes?: Prisma.FloatFilter<"StudyRecord"> | number
   subject?: Prisma.StringNullableFilter<"StudyRecord"> | string | null
   checkinId?: Prisma.StringNullableFilter<"StudyRecord"> | string | null
+  planId?: Prisma.StringNullableFilter<"StudyRecord"> | string | null
+  todoId?: Prisma.StringNullableFilter<"StudyRecord"> | string | null
   createdAt?: Prisma.DateTimeFilter<"StudyRecord"> | Date | string
+  plan?: Prisma.XOR<Prisma.PlanNullableScalarRelationFilter, Prisma.PlanWhereInput> | null
+  todo?: Prisma.XOR<Prisma.TodoNullableScalarRelationFilter, Prisma.TodoWhereInput> | null
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
 }
 
@@ -242,7 +260,11 @@ export type StudyRecordOrderByWithRelationInput = {
   totalMinutes?: Prisma.SortOrder
   subject?: Prisma.SortOrderInput | Prisma.SortOrder
   checkinId?: Prisma.SortOrderInput | Prisma.SortOrder
+  planId?: Prisma.SortOrderInput | Prisma.SortOrder
+  todoId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  plan?: Prisma.PlanOrderByWithRelationInput
+  todo?: Prisma.TodoOrderByWithRelationInput
   user?: Prisma.UserOrderByWithRelationInput
 }
 
@@ -256,7 +278,11 @@ export type StudyRecordWhereUniqueInput = Prisma.AtLeast<{
   totalMinutes?: Prisma.FloatFilter<"StudyRecord"> | number
   subject?: Prisma.StringNullableFilter<"StudyRecord"> | string | null
   checkinId?: Prisma.StringNullableFilter<"StudyRecord"> | string | null
+  planId?: Prisma.StringNullableFilter<"StudyRecord"> | string | null
+  todoId?: Prisma.StringNullableFilter<"StudyRecord"> | string | null
   createdAt?: Prisma.DateTimeFilter<"StudyRecord"> | Date | string
+  plan?: Prisma.XOR<Prisma.PlanNullableScalarRelationFilter, Prisma.PlanWhereInput> | null
+  todo?: Prisma.XOR<Prisma.TodoNullableScalarRelationFilter, Prisma.TodoWhereInput> | null
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
 }, "id">
 
@@ -267,6 +293,8 @@ export type StudyRecordOrderByWithAggregationInput = {
   totalMinutes?: Prisma.SortOrder
   subject?: Prisma.SortOrderInput | Prisma.SortOrder
   checkinId?: Prisma.SortOrderInput | Prisma.SortOrder
+  planId?: Prisma.SortOrderInput | Prisma.SortOrder
+  todoId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.StudyRecordCountOrderByAggregateInput
   _avg?: Prisma.StudyRecordAvgOrderByAggregateInput
@@ -285,6 +313,8 @@ export type StudyRecordScalarWhereWithAggregatesInput = {
   totalMinutes?: Prisma.FloatWithAggregatesFilter<"StudyRecord"> | number
   subject?: Prisma.StringNullableWithAggregatesFilter<"StudyRecord"> | string | null
   checkinId?: Prisma.StringNullableWithAggregatesFilter<"StudyRecord"> | string | null
+  planId?: Prisma.StringNullableWithAggregatesFilter<"StudyRecord"> | string | null
+  todoId?: Prisma.StringNullableWithAggregatesFilter<"StudyRecord"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"StudyRecord"> | Date | string
 }
 
@@ -295,6 +325,8 @@ export type StudyRecordCreateInput = {
   subject?: string | null
   checkinId?: string | null
   createdAt?: Date | string
+  plan?: Prisma.PlanCreateNestedOneWithoutStudyRecordsInput
+  todo?: Prisma.TodoCreateNestedOneWithoutStudyRecordsInput
   user: Prisma.UserCreateNestedOneWithoutStudyRecordsInput
 }
 
@@ -305,6 +337,8 @@ export type StudyRecordUncheckedCreateInput = {
   totalMinutes?: number
   subject?: string | null
   checkinId?: string | null
+  planId?: string | null
+  todoId?: string | null
   createdAt?: Date | string
 }
 
@@ -315,6 +349,8 @@ export type StudyRecordUpdateInput = {
   subject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   checkinId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  plan?: Prisma.PlanUpdateOneWithoutStudyRecordsNestedInput
+  todo?: Prisma.TodoUpdateOneWithoutStudyRecordsNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutStudyRecordsNestedInput
 }
 
@@ -325,6 +361,8 @@ export type StudyRecordUncheckedUpdateInput = {
   totalMinutes?: Prisma.FloatFieldUpdateOperationsInput | number
   subject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   checkinId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  todoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -335,6 +373,8 @@ export type StudyRecordCreateManyInput = {
   totalMinutes?: number
   subject?: string | null
   checkinId?: string | null
+  planId?: string | null
+  todoId?: string | null
   createdAt?: Date | string
 }
 
@@ -354,6 +394,8 @@ export type StudyRecordUncheckedUpdateManyInput = {
   totalMinutes?: Prisma.FloatFieldUpdateOperationsInput | number
   subject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   checkinId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  todoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -374,6 +416,8 @@ export type StudyRecordCountOrderByAggregateInput = {
   totalMinutes?: Prisma.SortOrder
   subject?: Prisma.SortOrder
   checkinId?: Prisma.SortOrder
+  planId?: Prisma.SortOrder
+  todoId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -388,6 +432,8 @@ export type StudyRecordMaxOrderByAggregateInput = {
   totalMinutes?: Prisma.SortOrder
   subject?: Prisma.SortOrder
   checkinId?: Prisma.SortOrder
+  planId?: Prisma.SortOrder
+  todoId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -398,6 +444,8 @@ export type StudyRecordMinOrderByAggregateInput = {
   totalMinutes?: Prisma.SortOrder
   subject?: Prisma.SortOrder
   checkinId?: Prisma.SortOrder
+  planId?: Prisma.SortOrder
+  todoId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -447,6 +495,90 @@ export type StudyRecordUncheckedUpdateManyWithoutUserNestedInput = {
   deleteMany?: Prisma.StudyRecordScalarWhereInput | Prisma.StudyRecordScalarWhereInput[]
 }
 
+export type StudyRecordCreateNestedManyWithoutPlanInput = {
+  create?: Prisma.XOR<Prisma.StudyRecordCreateWithoutPlanInput, Prisma.StudyRecordUncheckedCreateWithoutPlanInput> | Prisma.StudyRecordCreateWithoutPlanInput[] | Prisma.StudyRecordUncheckedCreateWithoutPlanInput[]
+  connectOrCreate?: Prisma.StudyRecordCreateOrConnectWithoutPlanInput | Prisma.StudyRecordCreateOrConnectWithoutPlanInput[]
+  createMany?: Prisma.StudyRecordCreateManyPlanInputEnvelope
+  connect?: Prisma.StudyRecordWhereUniqueInput | Prisma.StudyRecordWhereUniqueInput[]
+}
+
+export type StudyRecordUncheckedCreateNestedManyWithoutPlanInput = {
+  create?: Prisma.XOR<Prisma.StudyRecordCreateWithoutPlanInput, Prisma.StudyRecordUncheckedCreateWithoutPlanInput> | Prisma.StudyRecordCreateWithoutPlanInput[] | Prisma.StudyRecordUncheckedCreateWithoutPlanInput[]
+  connectOrCreate?: Prisma.StudyRecordCreateOrConnectWithoutPlanInput | Prisma.StudyRecordCreateOrConnectWithoutPlanInput[]
+  createMany?: Prisma.StudyRecordCreateManyPlanInputEnvelope
+  connect?: Prisma.StudyRecordWhereUniqueInput | Prisma.StudyRecordWhereUniqueInput[]
+}
+
+export type StudyRecordUpdateManyWithoutPlanNestedInput = {
+  create?: Prisma.XOR<Prisma.StudyRecordCreateWithoutPlanInput, Prisma.StudyRecordUncheckedCreateWithoutPlanInput> | Prisma.StudyRecordCreateWithoutPlanInput[] | Prisma.StudyRecordUncheckedCreateWithoutPlanInput[]
+  connectOrCreate?: Prisma.StudyRecordCreateOrConnectWithoutPlanInput | Prisma.StudyRecordCreateOrConnectWithoutPlanInput[]
+  upsert?: Prisma.StudyRecordUpsertWithWhereUniqueWithoutPlanInput | Prisma.StudyRecordUpsertWithWhereUniqueWithoutPlanInput[]
+  createMany?: Prisma.StudyRecordCreateManyPlanInputEnvelope
+  set?: Prisma.StudyRecordWhereUniqueInput | Prisma.StudyRecordWhereUniqueInput[]
+  disconnect?: Prisma.StudyRecordWhereUniqueInput | Prisma.StudyRecordWhereUniqueInput[]
+  delete?: Prisma.StudyRecordWhereUniqueInput | Prisma.StudyRecordWhereUniqueInput[]
+  connect?: Prisma.StudyRecordWhereUniqueInput | Prisma.StudyRecordWhereUniqueInput[]
+  update?: Prisma.StudyRecordUpdateWithWhereUniqueWithoutPlanInput | Prisma.StudyRecordUpdateWithWhereUniqueWithoutPlanInput[]
+  updateMany?: Prisma.StudyRecordUpdateManyWithWhereWithoutPlanInput | Prisma.StudyRecordUpdateManyWithWhereWithoutPlanInput[]
+  deleteMany?: Prisma.StudyRecordScalarWhereInput | Prisma.StudyRecordScalarWhereInput[]
+}
+
+export type StudyRecordUncheckedUpdateManyWithoutPlanNestedInput = {
+  create?: Prisma.XOR<Prisma.StudyRecordCreateWithoutPlanInput, Prisma.StudyRecordUncheckedCreateWithoutPlanInput> | Prisma.StudyRecordCreateWithoutPlanInput[] | Prisma.StudyRecordUncheckedCreateWithoutPlanInput[]
+  connectOrCreate?: Prisma.StudyRecordCreateOrConnectWithoutPlanInput | Prisma.StudyRecordCreateOrConnectWithoutPlanInput[]
+  upsert?: Prisma.StudyRecordUpsertWithWhereUniqueWithoutPlanInput | Prisma.StudyRecordUpsertWithWhereUniqueWithoutPlanInput[]
+  createMany?: Prisma.StudyRecordCreateManyPlanInputEnvelope
+  set?: Prisma.StudyRecordWhereUniqueInput | Prisma.StudyRecordWhereUniqueInput[]
+  disconnect?: Prisma.StudyRecordWhereUniqueInput | Prisma.StudyRecordWhereUniqueInput[]
+  delete?: Prisma.StudyRecordWhereUniqueInput | Prisma.StudyRecordWhereUniqueInput[]
+  connect?: Prisma.StudyRecordWhereUniqueInput | Prisma.StudyRecordWhereUniqueInput[]
+  update?: Prisma.StudyRecordUpdateWithWhereUniqueWithoutPlanInput | Prisma.StudyRecordUpdateWithWhereUniqueWithoutPlanInput[]
+  updateMany?: Prisma.StudyRecordUpdateManyWithWhereWithoutPlanInput | Prisma.StudyRecordUpdateManyWithWhereWithoutPlanInput[]
+  deleteMany?: Prisma.StudyRecordScalarWhereInput | Prisma.StudyRecordScalarWhereInput[]
+}
+
+export type StudyRecordCreateNestedManyWithoutTodoInput = {
+  create?: Prisma.XOR<Prisma.StudyRecordCreateWithoutTodoInput, Prisma.StudyRecordUncheckedCreateWithoutTodoInput> | Prisma.StudyRecordCreateWithoutTodoInput[] | Prisma.StudyRecordUncheckedCreateWithoutTodoInput[]
+  connectOrCreate?: Prisma.StudyRecordCreateOrConnectWithoutTodoInput | Prisma.StudyRecordCreateOrConnectWithoutTodoInput[]
+  createMany?: Prisma.StudyRecordCreateManyTodoInputEnvelope
+  connect?: Prisma.StudyRecordWhereUniqueInput | Prisma.StudyRecordWhereUniqueInput[]
+}
+
+export type StudyRecordUncheckedCreateNestedManyWithoutTodoInput = {
+  create?: Prisma.XOR<Prisma.StudyRecordCreateWithoutTodoInput, Prisma.StudyRecordUncheckedCreateWithoutTodoInput> | Prisma.StudyRecordCreateWithoutTodoInput[] | Prisma.StudyRecordUncheckedCreateWithoutTodoInput[]
+  connectOrCreate?: Prisma.StudyRecordCreateOrConnectWithoutTodoInput | Prisma.StudyRecordCreateOrConnectWithoutTodoInput[]
+  createMany?: Prisma.StudyRecordCreateManyTodoInputEnvelope
+  connect?: Prisma.StudyRecordWhereUniqueInput | Prisma.StudyRecordWhereUniqueInput[]
+}
+
+export type StudyRecordUpdateManyWithoutTodoNestedInput = {
+  create?: Prisma.XOR<Prisma.StudyRecordCreateWithoutTodoInput, Prisma.StudyRecordUncheckedCreateWithoutTodoInput> | Prisma.StudyRecordCreateWithoutTodoInput[] | Prisma.StudyRecordUncheckedCreateWithoutTodoInput[]
+  connectOrCreate?: Prisma.StudyRecordCreateOrConnectWithoutTodoInput | Prisma.StudyRecordCreateOrConnectWithoutTodoInput[]
+  upsert?: Prisma.StudyRecordUpsertWithWhereUniqueWithoutTodoInput | Prisma.StudyRecordUpsertWithWhereUniqueWithoutTodoInput[]
+  createMany?: Prisma.StudyRecordCreateManyTodoInputEnvelope
+  set?: Prisma.StudyRecordWhereUniqueInput | Prisma.StudyRecordWhereUniqueInput[]
+  disconnect?: Prisma.StudyRecordWhereUniqueInput | Prisma.StudyRecordWhereUniqueInput[]
+  delete?: Prisma.StudyRecordWhereUniqueInput | Prisma.StudyRecordWhereUniqueInput[]
+  connect?: Prisma.StudyRecordWhereUniqueInput | Prisma.StudyRecordWhereUniqueInput[]
+  update?: Prisma.StudyRecordUpdateWithWhereUniqueWithoutTodoInput | Prisma.StudyRecordUpdateWithWhereUniqueWithoutTodoInput[]
+  updateMany?: Prisma.StudyRecordUpdateManyWithWhereWithoutTodoInput | Prisma.StudyRecordUpdateManyWithWhereWithoutTodoInput[]
+  deleteMany?: Prisma.StudyRecordScalarWhereInput | Prisma.StudyRecordScalarWhereInput[]
+}
+
+export type StudyRecordUncheckedUpdateManyWithoutTodoNestedInput = {
+  create?: Prisma.XOR<Prisma.StudyRecordCreateWithoutTodoInput, Prisma.StudyRecordUncheckedCreateWithoutTodoInput> | Prisma.StudyRecordCreateWithoutTodoInput[] | Prisma.StudyRecordUncheckedCreateWithoutTodoInput[]
+  connectOrCreate?: Prisma.StudyRecordCreateOrConnectWithoutTodoInput | Prisma.StudyRecordCreateOrConnectWithoutTodoInput[]
+  upsert?: Prisma.StudyRecordUpsertWithWhereUniqueWithoutTodoInput | Prisma.StudyRecordUpsertWithWhereUniqueWithoutTodoInput[]
+  createMany?: Prisma.StudyRecordCreateManyTodoInputEnvelope
+  set?: Prisma.StudyRecordWhereUniqueInput | Prisma.StudyRecordWhereUniqueInput[]
+  disconnect?: Prisma.StudyRecordWhereUniqueInput | Prisma.StudyRecordWhereUniqueInput[]
+  delete?: Prisma.StudyRecordWhereUniqueInput | Prisma.StudyRecordWhereUniqueInput[]
+  connect?: Prisma.StudyRecordWhereUniqueInput | Prisma.StudyRecordWhereUniqueInput[]
+  update?: Prisma.StudyRecordUpdateWithWhereUniqueWithoutTodoInput | Prisma.StudyRecordUpdateWithWhereUniqueWithoutTodoInput[]
+  updateMany?: Prisma.StudyRecordUpdateManyWithWhereWithoutTodoInput | Prisma.StudyRecordUpdateManyWithWhereWithoutTodoInput[]
+  deleteMany?: Prisma.StudyRecordScalarWhereInput | Prisma.StudyRecordScalarWhereInput[]
+}
+
 export type StudyRecordCreateWithoutUserInput = {
   id?: string
   date: Date | string
@@ -454,6 +586,8 @@ export type StudyRecordCreateWithoutUserInput = {
   subject?: string | null
   checkinId?: string | null
   createdAt?: Date | string
+  plan?: Prisma.PlanCreateNestedOneWithoutStudyRecordsInput
+  todo?: Prisma.TodoCreateNestedOneWithoutStudyRecordsInput
 }
 
 export type StudyRecordUncheckedCreateWithoutUserInput = {
@@ -462,6 +596,8 @@ export type StudyRecordUncheckedCreateWithoutUserInput = {
   totalMinutes?: number
   subject?: string | null
   checkinId?: string | null
+  planId?: string | null
+  todoId?: string | null
   createdAt?: Date | string
 }
 
@@ -501,7 +637,105 @@ export type StudyRecordScalarWhereInput = {
   totalMinutes?: Prisma.FloatFilter<"StudyRecord"> | number
   subject?: Prisma.StringNullableFilter<"StudyRecord"> | string | null
   checkinId?: Prisma.StringNullableFilter<"StudyRecord"> | string | null
+  planId?: Prisma.StringNullableFilter<"StudyRecord"> | string | null
+  todoId?: Prisma.StringNullableFilter<"StudyRecord"> | string | null
   createdAt?: Prisma.DateTimeFilter<"StudyRecord"> | Date | string
+}
+
+export type StudyRecordCreateWithoutPlanInput = {
+  id?: string
+  date: Date | string
+  totalMinutes?: number
+  subject?: string | null
+  checkinId?: string | null
+  createdAt?: Date | string
+  todo?: Prisma.TodoCreateNestedOneWithoutStudyRecordsInput
+  user: Prisma.UserCreateNestedOneWithoutStudyRecordsInput
+}
+
+export type StudyRecordUncheckedCreateWithoutPlanInput = {
+  id?: string
+  userId: string
+  date: Date | string
+  totalMinutes?: number
+  subject?: string | null
+  checkinId?: string | null
+  todoId?: string | null
+  createdAt?: Date | string
+}
+
+export type StudyRecordCreateOrConnectWithoutPlanInput = {
+  where: Prisma.StudyRecordWhereUniqueInput
+  create: Prisma.XOR<Prisma.StudyRecordCreateWithoutPlanInput, Prisma.StudyRecordUncheckedCreateWithoutPlanInput>
+}
+
+export type StudyRecordCreateManyPlanInputEnvelope = {
+  data: Prisma.StudyRecordCreateManyPlanInput | Prisma.StudyRecordCreateManyPlanInput[]
+  skipDuplicates?: boolean
+}
+
+export type StudyRecordUpsertWithWhereUniqueWithoutPlanInput = {
+  where: Prisma.StudyRecordWhereUniqueInput
+  update: Prisma.XOR<Prisma.StudyRecordUpdateWithoutPlanInput, Prisma.StudyRecordUncheckedUpdateWithoutPlanInput>
+  create: Prisma.XOR<Prisma.StudyRecordCreateWithoutPlanInput, Prisma.StudyRecordUncheckedCreateWithoutPlanInput>
+}
+
+export type StudyRecordUpdateWithWhereUniqueWithoutPlanInput = {
+  where: Prisma.StudyRecordWhereUniqueInput
+  data: Prisma.XOR<Prisma.StudyRecordUpdateWithoutPlanInput, Prisma.StudyRecordUncheckedUpdateWithoutPlanInput>
+}
+
+export type StudyRecordUpdateManyWithWhereWithoutPlanInput = {
+  where: Prisma.StudyRecordScalarWhereInput
+  data: Prisma.XOR<Prisma.StudyRecordUpdateManyMutationInput, Prisma.StudyRecordUncheckedUpdateManyWithoutPlanInput>
+}
+
+export type StudyRecordCreateWithoutTodoInput = {
+  id?: string
+  date: Date | string
+  totalMinutes?: number
+  subject?: string | null
+  checkinId?: string | null
+  createdAt?: Date | string
+  plan?: Prisma.PlanCreateNestedOneWithoutStudyRecordsInput
+  user: Prisma.UserCreateNestedOneWithoutStudyRecordsInput
+}
+
+export type StudyRecordUncheckedCreateWithoutTodoInput = {
+  id?: string
+  userId: string
+  date: Date | string
+  totalMinutes?: number
+  subject?: string | null
+  checkinId?: string | null
+  planId?: string | null
+  createdAt?: Date | string
+}
+
+export type StudyRecordCreateOrConnectWithoutTodoInput = {
+  where: Prisma.StudyRecordWhereUniqueInput
+  create: Prisma.XOR<Prisma.StudyRecordCreateWithoutTodoInput, Prisma.StudyRecordUncheckedCreateWithoutTodoInput>
+}
+
+export type StudyRecordCreateManyTodoInputEnvelope = {
+  data: Prisma.StudyRecordCreateManyTodoInput | Prisma.StudyRecordCreateManyTodoInput[]
+  skipDuplicates?: boolean
+}
+
+export type StudyRecordUpsertWithWhereUniqueWithoutTodoInput = {
+  where: Prisma.StudyRecordWhereUniqueInput
+  update: Prisma.XOR<Prisma.StudyRecordUpdateWithoutTodoInput, Prisma.StudyRecordUncheckedUpdateWithoutTodoInput>
+  create: Prisma.XOR<Prisma.StudyRecordCreateWithoutTodoInput, Prisma.StudyRecordUncheckedCreateWithoutTodoInput>
+}
+
+export type StudyRecordUpdateWithWhereUniqueWithoutTodoInput = {
+  where: Prisma.StudyRecordWhereUniqueInput
+  data: Prisma.XOR<Prisma.StudyRecordUpdateWithoutTodoInput, Prisma.StudyRecordUncheckedUpdateWithoutTodoInput>
+}
+
+export type StudyRecordUpdateManyWithWhereWithoutTodoInput = {
+  where: Prisma.StudyRecordScalarWhereInput
+  data: Prisma.XOR<Prisma.StudyRecordUpdateManyMutationInput, Prisma.StudyRecordUncheckedUpdateManyWithoutTodoInput>
 }
 
 export type StudyRecordCreateManyUserInput = {
@@ -510,6 +744,8 @@ export type StudyRecordCreateManyUserInput = {
   totalMinutes?: number
   subject?: string | null
   checkinId?: string | null
+  planId?: string | null
+  todoId?: string | null
   createdAt?: Date | string
 }
 
@@ -520,6 +756,8 @@ export type StudyRecordUpdateWithoutUserInput = {
   subject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   checkinId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  plan?: Prisma.PlanUpdateOneWithoutStudyRecordsNestedInput
+  todo?: Prisma.TodoUpdateOneWithoutStudyRecordsNestedInput
 }
 
 export type StudyRecordUncheckedUpdateWithoutUserInput = {
@@ -528,6 +766,8 @@ export type StudyRecordUncheckedUpdateWithoutUserInput = {
   totalMinutes?: Prisma.FloatFieldUpdateOperationsInput | number
   subject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   checkinId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  todoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -537,6 +777,96 @@ export type StudyRecordUncheckedUpdateManyWithoutUserInput = {
   totalMinutes?: Prisma.FloatFieldUpdateOperationsInput | number
   subject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   checkinId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  todoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type StudyRecordCreateManyPlanInput = {
+  id?: string
+  userId: string
+  date: Date | string
+  totalMinutes?: number
+  subject?: string | null
+  checkinId?: string | null
+  todoId?: string | null
+  createdAt?: Date | string
+}
+
+export type StudyRecordUpdateWithoutPlanInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  totalMinutes?: Prisma.FloatFieldUpdateOperationsInput | number
+  subject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  checkinId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  todo?: Prisma.TodoUpdateOneWithoutStudyRecordsNestedInput
+  user?: Prisma.UserUpdateOneRequiredWithoutStudyRecordsNestedInput
+}
+
+export type StudyRecordUncheckedUpdateWithoutPlanInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  totalMinutes?: Prisma.FloatFieldUpdateOperationsInput | number
+  subject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  checkinId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  todoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type StudyRecordUncheckedUpdateManyWithoutPlanInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  totalMinutes?: Prisma.FloatFieldUpdateOperationsInput | number
+  subject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  checkinId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  todoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type StudyRecordCreateManyTodoInput = {
+  id?: string
+  userId: string
+  date: Date | string
+  totalMinutes?: number
+  subject?: string | null
+  checkinId?: string | null
+  planId?: string | null
+  createdAt?: Date | string
+}
+
+export type StudyRecordUpdateWithoutTodoInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  totalMinutes?: Prisma.FloatFieldUpdateOperationsInput | number
+  subject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  checkinId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  plan?: Prisma.PlanUpdateOneWithoutStudyRecordsNestedInput
+  user?: Prisma.UserUpdateOneRequiredWithoutStudyRecordsNestedInput
+}
+
+export type StudyRecordUncheckedUpdateWithoutTodoInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  totalMinutes?: Prisma.FloatFieldUpdateOperationsInput | number
+  subject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  checkinId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type StudyRecordUncheckedUpdateManyWithoutTodoInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  totalMinutes?: Prisma.FloatFieldUpdateOperationsInput | number
+  subject?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  checkinId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -549,7 +879,11 @@ export type StudyRecordSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   totalMinutes?: boolean
   subject?: boolean
   checkinId?: boolean
+  planId?: boolean
+  todoId?: boolean
   createdAt?: boolean
+  plan?: boolean | Prisma.StudyRecord$planArgs<ExtArgs>
+  todo?: boolean | Prisma.StudyRecord$todoArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["studyRecord"]>
 
@@ -560,7 +894,11 @@ export type StudyRecordSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   totalMinutes?: boolean
   subject?: boolean
   checkinId?: boolean
+  planId?: boolean
+  todoId?: boolean
   createdAt?: boolean
+  plan?: boolean | Prisma.StudyRecord$planArgs<ExtArgs>
+  todo?: boolean | Prisma.StudyRecord$todoArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["studyRecord"]>
 
@@ -571,7 +909,11 @@ export type StudyRecordSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   totalMinutes?: boolean
   subject?: boolean
   checkinId?: boolean
+  planId?: boolean
+  todoId?: boolean
   createdAt?: boolean
+  plan?: boolean | Prisma.StudyRecord$planArgs<ExtArgs>
+  todo?: boolean | Prisma.StudyRecord$todoArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["studyRecord"]>
 
@@ -582,23 +924,33 @@ export type StudyRecordSelectScalar = {
   totalMinutes?: boolean
   subject?: boolean
   checkinId?: boolean
+  planId?: boolean
+  todoId?: boolean
   createdAt?: boolean
 }
 
-export type StudyRecordOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "date" | "totalMinutes" | "subject" | "checkinId" | "createdAt", ExtArgs["result"]["studyRecord"]>
+export type StudyRecordOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "date" | "totalMinutes" | "subject" | "checkinId" | "planId" | "todoId" | "createdAt", ExtArgs["result"]["studyRecord"]>
 export type StudyRecordInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  plan?: boolean | Prisma.StudyRecord$planArgs<ExtArgs>
+  todo?: boolean | Prisma.StudyRecord$todoArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }
 export type StudyRecordIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  plan?: boolean | Prisma.StudyRecord$planArgs<ExtArgs>
+  todo?: boolean | Prisma.StudyRecord$todoArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }
 export type StudyRecordIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  plan?: boolean | Prisma.StudyRecord$planArgs<ExtArgs>
+  todo?: boolean | Prisma.StudyRecord$todoArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }
 
 export type $StudyRecordPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "StudyRecord"
   objects: {
+    plan: Prisma.$PlanPayload<ExtArgs> | null
+    todo: Prisma.$TodoPayload<ExtArgs> | null
     user: Prisma.$UserPayload<ExtArgs>
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -608,6 +960,8 @@ export type $StudyRecordPayload<ExtArgs extends runtime.Types.Extensions.Interna
     totalMinutes: number
     subject: string | null
     checkinId: string | null
+    planId: string | null
+    todoId: string | null
     createdAt: Date
   }, ExtArgs["result"]["studyRecord"]>
   composites: {}
@@ -1003,6 +1357,8 @@ readonly fields: StudyRecordFieldRefs;
  */
 export interface Prisma__StudyRecordClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  plan<T extends Prisma.StudyRecord$planArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.StudyRecord$planArgs<ExtArgs>>): Prisma.Prisma__PlanClient<runtime.Types.Result.GetResult<Prisma.$PlanPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  todo<T extends Prisma.StudyRecord$todoArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.StudyRecord$todoArgs<ExtArgs>>): Prisma.Prisma__TodoClient<runtime.Types.Result.GetResult<Prisma.$TodoPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -1039,6 +1395,8 @@ export interface StudyRecordFieldRefs {
   readonly totalMinutes: Prisma.FieldRef<"StudyRecord", 'Float'>
   readonly subject: Prisma.FieldRef<"StudyRecord", 'String'>
   readonly checkinId: Prisma.FieldRef<"StudyRecord", 'String'>
+  readonly planId: Prisma.FieldRef<"StudyRecord", 'String'>
+  readonly todoId: Prisma.FieldRef<"StudyRecord", 'String'>
   readonly createdAt: Prisma.FieldRef<"StudyRecord", 'DateTime'>
 }
     
@@ -1438,6 +1796,44 @@ export type StudyRecordDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.I
    * Limit how many StudyRecords to delete.
    */
   limit?: number
+}
+
+/**
+ * StudyRecord.plan
+ */
+export type StudyRecord$planArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Plan
+   */
+  select?: Prisma.PlanSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Plan
+   */
+  omit?: Prisma.PlanOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PlanInclude<ExtArgs> | null
+  where?: Prisma.PlanWhereInput
+}
+
+/**
+ * StudyRecord.todo
+ */
+export type StudyRecord$todoArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Todo
+   */
+  select?: Prisma.TodoSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Todo
+   */
+  omit?: Prisma.TodoOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TodoInclude<ExtArgs> | null
+  where?: Prisma.TodoWhereInput
 }
 
 /**

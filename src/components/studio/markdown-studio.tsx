@@ -29,6 +29,8 @@ import { EditorPane, type EditorPaneHandle, type EditorPaneMode } from "./editor
 import { OutlinePanel } from "./outline-panel";
 import { AiChatPanel } from "./ai-chat-panel";
 import { extractHeadings } from "@/lib/studio/outline";
+import {useScene} from '@/context/scene-context';
+import {WallpaperControls} from '@/components/island/wallpaper-controls';
 import { SeasonGrid } from "@/components/island/scene-selector";
 import { AmbientSound } from "@/components/dashboard/ambient-sound";
 import { useStudioTheme, type StudioPreset } from "./use-studio-theme";
@@ -877,6 +879,7 @@ function StudioPresetToolGroup({
     return () => document.removeEventListener("mousedown", onDocClick);
   }, [open]);
 
+  const { scene, update } = useScene();
   const currentOption = PRESET_OPTIONS.find((o) => o.value === preset);
   const CurrentIcon = currentOption?.icon ?? CloudSun;
 
@@ -896,7 +899,7 @@ function StudioPresetToolGroup({
 
       {open && (
         <div
-          className={`absolute z-50 w-[min(400px,80vw)] rounded-xl border border-foreground/12 bg-background/95 p-2.5 shadow-2xl backdrop-blur-xl ${
+          className={`absolute z-50 max-h-[65dvh] overflow-auto w-[min(400px,80vw)] rounded-xl border border-foreground/12 bg-background/95 p-2.5 shadow-2xl backdrop-blur-xl ${
             stacked ? "left-0 top-full mt-2" : "left-0 top-full mt-2"
           }`}
         >
@@ -904,11 +907,28 @@ function StudioPresetToolGroup({
           <div className="mb-1.5 px-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/60">
             场景
           </div>
-          <SeasonGrid scene={preset} onSelect={(id) => { onPreset(id); setOpen(false); }} />
+          <label className="flex gap-2 p-2 text-xs">
+            <input
+              type="checkbox"
+              checked={hasBg}
+              onChange={(e) => update({ scenery: e.target.checked })}
+            />
+            显示全局背景
+          </label>
+          <SeasonGrid
+            scene={scene}
+            onSelect={(id) => {
+              onPreset(id);
+              setOpen(false);
+            }}
+          />
 
-          {/* 纯色组 */}
+          <details className="my-3 text-xs">
+            <summary className="cursor-pointer">自定义背景</summary>
+            <WallpaperControls />
+          </details>
           <div className="mt-2.5 mb-1.5 px-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/60">
-            纯色
+            纸张颜色
           </div>
           <div className="grid grid-cols-4 gap-1.5">
             {pureOptions.map((o) => {

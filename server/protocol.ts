@@ -1,7 +1,8 @@
+import type { Room, Presence } from "../src/lib/study-rooms";
 // ============================================================
 // 消息协议：客户端 ↔ 服务端 之间的类型化 JSON 消息
 // 每条消息都是 { type, ...payload }，type 决定字段
-// 单房间模式：聊天是全局一条流，没有 roomId
+// 每个连接只订阅当前主题的历史、实时消息和共学状态。
 // ============================================================
 
 export type MessageRole = "user" | "assistant" | "system";
@@ -12,6 +13,9 @@ export type AiRole = "gentle" | "snarky";
 // ---- 客户端 → 服务端 ----
 export type ClientMessage =
   | { type: "message"; clientId: string; content: string; replyToId?: string | null }
+  | { type: "join"; room: Room }
+  | { type: "focus"; active: boolean }
+  | { type: "together" }
   | { type: "ping" };
 
 // ---- 服务端 → 客户端 ----
@@ -21,7 +25,7 @@ export type ServerMessage =
   | { type: "ai:start"; requestId: string; aiRole: AiRole }
   | { type: "ai:delta"; requestId: string; content: string }
   | { type: "ai:done"; requestId: string; message: ChatMessageDTO }
-  | { type: "presence"; online: number }
+  | Presence
   | { type: "pong" }
   | { type: "error"; code: string; reason: string };
 
@@ -51,7 +55,7 @@ export function toDTO(
   msg: { id: string; userId: string | null; role: string; content: string; createdAt: Date },
   userName: string | null,
   image: string | null = null,
-  replyTo: ReplyToDTO | null = null
+  replyTo: ReplyToDTO | null = null,
 ): ChatMessageDTO {
   const role: MessageRole =
     msg.role === "assistant" || msg.role === "system" ? (msg.role as MessageRole) : "user";

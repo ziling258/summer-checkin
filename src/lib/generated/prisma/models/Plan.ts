@@ -240,6 +240,7 @@ export type PlanWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"Plan"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   checkins?: Prisma.CheckinListRelationFilter
+  studyRecords?: Prisma.StudyRecordListRelationFilter
   tasks?: Prisma.PlanTaskListRelationFilter
 }
 
@@ -258,6 +259,7 @@ export type PlanOrderByWithRelationInput = {
   updatedAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
   checkins?: Prisma.CheckinOrderByRelationAggregateInput
+  studyRecords?: Prisma.StudyRecordOrderByRelationAggregateInput
   tasks?: Prisma.PlanTaskOrderByRelationAggregateInput
 }
 
@@ -279,6 +281,7 @@ export type PlanWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"Plan"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   checkins?: Prisma.CheckinListRelationFilter
+  studyRecords?: Prisma.StudyRecordListRelationFilter
   tasks?: Prisma.PlanTaskListRelationFilter
 }, "id">
 
@@ -332,6 +335,7 @@ export type PlanCreateInput = {
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutPlansInput
   checkins?: Prisma.CheckinCreateNestedManyWithoutPlanInput
+  studyRecords?: Prisma.StudyRecordCreateNestedManyWithoutPlanInput
   tasks?: Prisma.PlanTaskCreateNestedManyWithoutPlanInput
 }
 
@@ -349,6 +353,7 @@ export type PlanUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   checkins?: Prisma.CheckinUncheckedCreateNestedManyWithoutPlanInput
+  studyRecords?: Prisma.StudyRecordUncheckedCreateNestedManyWithoutPlanInput
   tasks?: Prisma.PlanTaskUncheckedCreateNestedManyWithoutPlanInput
 }
 
@@ -366,6 +371,7 @@ export type PlanUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutPlansNestedInput
   checkins?: Prisma.CheckinUpdateManyWithoutPlanNestedInput
+  studyRecords?: Prisma.StudyRecordUpdateManyWithoutPlanNestedInput
   tasks?: Prisma.PlanTaskUpdateManyWithoutPlanNestedInput
 }
 
@@ -383,6 +389,7 @@ export type PlanUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   checkins?: Prisma.CheckinUncheckedUpdateManyWithoutPlanNestedInput
+  studyRecords?: Prisma.StudyRecordUncheckedUpdateManyWithoutPlanNestedInput
   tasks?: Prisma.PlanTaskUncheckedUpdateManyWithoutPlanNestedInput
 }
 
@@ -567,6 +574,22 @@ export type PlanUpdateOneWithoutCheckinsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.PlanUpdateToOneWithWhereWithoutCheckinsInput, Prisma.PlanUpdateWithoutCheckinsInput>, Prisma.PlanUncheckedUpdateWithoutCheckinsInput>
 }
 
+export type PlanCreateNestedOneWithoutStudyRecordsInput = {
+  create?: Prisma.XOR<Prisma.PlanCreateWithoutStudyRecordsInput, Prisma.PlanUncheckedCreateWithoutStudyRecordsInput>
+  connectOrCreate?: Prisma.PlanCreateOrConnectWithoutStudyRecordsInput
+  connect?: Prisma.PlanWhereUniqueInput
+}
+
+export type PlanUpdateOneWithoutStudyRecordsNestedInput = {
+  create?: Prisma.XOR<Prisma.PlanCreateWithoutStudyRecordsInput, Prisma.PlanUncheckedCreateWithoutStudyRecordsInput>
+  connectOrCreate?: Prisma.PlanCreateOrConnectWithoutStudyRecordsInput
+  upsert?: Prisma.PlanUpsertWithoutStudyRecordsInput
+  disconnect?: Prisma.PlanWhereInput | boolean
+  delete?: Prisma.PlanWhereInput | boolean
+  connect?: Prisma.PlanWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PlanUpdateToOneWithWhereWithoutStudyRecordsInput, Prisma.PlanUpdateWithoutStudyRecordsInput>, Prisma.PlanUncheckedUpdateWithoutStudyRecordsInput>
+}
+
 export type PlanCreateWithoutUserInput = {
   id?: string
   name: string
@@ -580,6 +603,7 @@ export type PlanCreateWithoutUserInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   checkins?: Prisma.CheckinCreateNestedManyWithoutPlanInput
+  studyRecords?: Prisma.StudyRecordCreateNestedManyWithoutPlanInput
   tasks?: Prisma.PlanTaskCreateNestedManyWithoutPlanInput
 }
 
@@ -596,6 +620,7 @@ export type PlanUncheckedCreateWithoutUserInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   checkins?: Prisma.CheckinUncheckedCreateNestedManyWithoutPlanInput
+  studyRecords?: Prisma.StudyRecordUncheckedCreateNestedManyWithoutPlanInput
   tasks?: Prisma.PlanTaskUncheckedCreateNestedManyWithoutPlanInput
 }
 
@@ -657,6 +682,7 @@ export type PlanCreateWithoutTasksInput = {
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutPlansInput
   checkins?: Prisma.CheckinCreateNestedManyWithoutPlanInput
+  studyRecords?: Prisma.StudyRecordCreateNestedManyWithoutPlanInput
 }
 
 export type PlanUncheckedCreateWithoutTasksInput = {
@@ -673,6 +699,7 @@ export type PlanUncheckedCreateWithoutTasksInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   checkins?: Prisma.CheckinUncheckedCreateNestedManyWithoutPlanInput
+  studyRecords?: Prisma.StudyRecordUncheckedCreateNestedManyWithoutPlanInput
 }
 
 export type PlanCreateOrConnectWithoutTasksInput = {
@@ -705,6 +732,7 @@ export type PlanUpdateWithoutTasksInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutPlansNestedInput
   checkins?: Prisma.CheckinUpdateManyWithoutPlanNestedInput
+  studyRecords?: Prisma.StudyRecordUpdateManyWithoutPlanNestedInput
 }
 
 export type PlanUncheckedUpdateWithoutTasksInput = {
@@ -721,6 +749,7 @@ export type PlanUncheckedUpdateWithoutTasksInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   checkins?: Prisma.CheckinUncheckedUpdateManyWithoutPlanNestedInput
+  studyRecords?: Prisma.StudyRecordUncheckedUpdateManyWithoutPlanNestedInput
 }
 
 export type PlanCreateWithoutCheckinsInput = {
@@ -736,6 +765,7 @@ export type PlanCreateWithoutCheckinsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutPlansInput
+  studyRecords?: Prisma.StudyRecordCreateNestedManyWithoutPlanInput
   tasks?: Prisma.PlanTaskCreateNestedManyWithoutPlanInput
 }
 
@@ -752,6 +782,7 @@ export type PlanUncheckedCreateWithoutCheckinsInput = {
   status?: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  studyRecords?: Prisma.StudyRecordUncheckedCreateNestedManyWithoutPlanInput
   tasks?: Prisma.PlanTaskUncheckedCreateNestedManyWithoutPlanInput
 }
 
@@ -784,6 +815,7 @@ export type PlanUpdateWithoutCheckinsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutPlansNestedInput
+  studyRecords?: Prisma.StudyRecordUpdateManyWithoutPlanNestedInput
   tasks?: Prisma.PlanTaskUpdateManyWithoutPlanNestedInput
 }
 
@@ -800,6 +832,91 @@ export type PlanUncheckedUpdateWithoutCheckinsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  studyRecords?: Prisma.StudyRecordUncheckedUpdateManyWithoutPlanNestedInput
+  tasks?: Prisma.PlanTaskUncheckedUpdateManyWithoutPlanNestedInput
+}
+
+export type PlanCreateWithoutStudyRecordsInput = {
+  id?: string
+  name: string
+  description?: string | null
+  goal?: string | null
+  document?: string | null
+  tasksSourceHash?: string | null
+  tasksSplittingAt?: Date | string | null
+  startDate?: Date | string | null
+  status?: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutPlansInput
+  checkins?: Prisma.CheckinCreateNestedManyWithoutPlanInput
+  tasks?: Prisma.PlanTaskCreateNestedManyWithoutPlanInput
+}
+
+export type PlanUncheckedCreateWithoutStudyRecordsInput = {
+  id?: string
+  userId: string
+  name: string
+  description?: string | null
+  goal?: string | null
+  document?: string | null
+  tasksSourceHash?: string | null
+  tasksSplittingAt?: Date | string | null
+  startDate?: Date | string | null
+  status?: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  checkins?: Prisma.CheckinUncheckedCreateNestedManyWithoutPlanInput
+  tasks?: Prisma.PlanTaskUncheckedCreateNestedManyWithoutPlanInput
+}
+
+export type PlanCreateOrConnectWithoutStudyRecordsInput = {
+  where: Prisma.PlanWhereUniqueInput
+  create: Prisma.XOR<Prisma.PlanCreateWithoutStudyRecordsInput, Prisma.PlanUncheckedCreateWithoutStudyRecordsInput>
+}
+
+export type PlanUpsertWithoutStudyRecordsInput = {
+  update: Prisma.XOR<Prisma.PlanUpdateWithoutStudyRecordsInput, Prisma.PlanUncheckedUpdateWithoutStudyRecordsInput>
+  create: Prisma.XOR<Prisma.PlanCreateWithoutStudyRecordsInput, Prisma.PlanUncheckedCreateWithoutStudyRecordsInput>
+  where?: Prisma.PlanWhereInput
+}
+
+export type PlanUpdateToOneWithWhereWithoutStudyRecordsInput = {
+  where?: Prisma.PlanWhereInput
+  data: Prisma.XOR<Prisma.PlanUpdateWithoutStudyRecordsInput, Prisma.PlanUncheckedUpdateWithoutStudyRecordsInput>
+}
+
+export type PlanUpdateWithoutStudyRecordsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  goal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  document?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasksSourceHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasksSplittingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  startDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutPlansNestedInput
+  checkins?: Prisma.CheckinUpdateManyWithoutPlanNestedInput
+  tasks?: Prisma.PlanTaskUpdateManyWithoutPlanNestedInput
+}
+
+export type PlanUncheckedUpdateWithoutStudyRecordsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  goal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  document?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasksSourceHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasksSplittingAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  startDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  checkins?: Prisma.CheckinUncheckedUpdateManyWithoutPlanNestedInput
   tasks?: Prisma.PlanTaskUncheckedUpdateManyWithoutPlanNestedInput
 }
 
@@ -830,6 +947,7 @@ export type PlanUpdateWithoutUserInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   checkins?: Prisma.CheckinUpdateManyWithoutPlanNestedInput
+  studyRecords?: Prisma.StudyRecordUpdateManyWithoutPlanNestedInput
   tasks?: Prisma.PlanTaskUpdateManyWithoutPlanNestedInput
 }
 
@@ -846,6 +964,7 @@ export type PlanUncheckedUpdateWithoutUserInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   checkins?: Prisma.CheckinUncheckedUpdateManyWithoutPlanNestedInput
+  studyRecords?: Prisma.StudyRecordUncheckedUpdateManyWithoutPlanNestedInput
   tasks?: Prisma.PlanTaskUncheckedUpdateManyWithoutPlanNestedInput
 }
 
@@ -870,11 +989,13 @@ export type PlanUncheckedUpdateManyWithoutUserInput = {
 
 export type PlanCountOutputType = {
   checkins: number
+  studyRecords: number
   tasks: number
 }
 
 export type PlanCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   checkins?: boolean | PlanCountOutputTypeCountCheckinsArgs
+  studyRecords?: boolean | PlanCountOutputTypeCountStudyRecordsArgs
   tasks?: boolean | PlanCountOutputTypeCountTasksArgs
 }
 
@@ -893,6 +1014,13 @@ export type PlanCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensi
  */
 export type PlanCountOutputTypeCountCheckinsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.CheckinWhereInput
+}
+
+/**
+ * PlanCountOutputType without action
+ */
+export type PlanCountOutputTypeCountStudyRecordsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.StudyRecordWhereInput
 }
 
 /**
@@ -918,6 +1046,7 @@ export type PlanSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   checkins?: boolean | Prisma.Plan$checkinsArgs<ExtArgs>
+  studyRecords?: boolean | Prisma.Plan$studyRecordsArgs<ExtArgs>
   tasks?: boolean | Prisma.Plan$tasksArgs<ExtArgs>
   _count?: boolean | Prisma.PlanCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["plan"]>
@@ -973,6 +1102,7 @@ export type PlanOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = run
 export type PlanInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   checkins?: boolean | Prisma.Plan$checkinsArgs<ExtArgs>
+  studyRecords?: boolean | Prisma.Plan$studyRecordsArgs<ExtArgs>
   tasks?: boolean | Prisma.Plan$tasksArgs<ExtArgs>
   _count?: boolean | Prisma.PlanCountOutputTypeDefaultArgs<ExtArgs>
 }
@@ -988,6 +1118,7 @@ export type $PlanPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   objects: {
     user: Prisma.$UserPayload<ExtArgs>
     checkins: Prisma.$CheckinPayload<ExtArgs>[]
+    studyRecords: Prisma.$StudyRecordPayload<ExtArgs>[]
     tasks: Prisma.$PlanTaskPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -1399,6 +1530,7 @@ export interface Prisma__PlanClient<T, Null = never, ExtArgs extends runtime.Typ
   readonly [Symbol.toStringTag]: "PrismaPromise"
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   checkins<T extends Prisma.Plan$checkinsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Plan$checkinsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CheckinPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  studyRecords<T extends Prisma.Plan$studyRecordsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Plan$studyRecordsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StudyRecordPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   tasks<T extends Prisma.Plan$tasksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Plan$tasksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PlanTaskPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -1863,6 +1995,30 @@ export type Plan$checkinsArgs<ExtArgs extends runtime.Types.Extensions.InternalA
   take?: number
   skip?: number
   distinct?: Prisma.CheckinScalarFieldEnum | Prisma.CheckinScalarFieldEnum[]
+}
+
+/**
+ * Plan.studyRecords
+ */
+export type Plan$studyRecordsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the StudyRecord
+   */
+  select?: Prisma.StudyRecordSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the StudyRecord
+   */
+  omit?: Prisma.StudyRecordOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.StudyRecordInclude<ExtArgs> | null
+  where?: Prisma.StudyRecordWhereInput
+  orderBy?: Prisma.StudyRecordOrderByWithRelationInput | Prisma.StudyRecordOrderByWithRelationInput[]
+  cursor?: Prisma.StudyRecordWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.StudyRecordScalarFieldEnum | Prisma.StudyRecordScalarFieldEnum[]
 }
 
 /**

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore, type CSSProperties } from "react";
+import { type CSSProperties } from "react";
 import { useScene } from "@/context/scene-context";
 import { isSeason, type SceneType } from "@/lib/scene-meta";
 
@@ -15,47 +15,21 @@ export type StudioPreset = SceneType | Pure;
 export type StudioTheme = "dark" | "light" | "khaki";
 export type StudioBgType = "image" | "video" | "none";
 
-const key = "studio-theme:v2";
-function subscribe(notify: () => void) {
-  window.addEventListener("storage", notify);
-  return () => window.removeEventListener("storage", notify);
-}
-function getSnapshot() {
-  try { return localStorage.getItem(key); } catch { return null; }
-}
-function parse(raw: string | null): { preset: Pure | null; opacity: number } {
-  try {
-    const obj = JSON.parse(raw ?? "{}");
-    return {
-      preset: Object.hasOwn(pure, obj.preset) ? obj.preset : null,
-      opacity: Number.isFinite(obj.opacity) ? Math.min(70, Math.max(15, obj.opacity)) : 40,
-    };
-  } catch { return { preset: null, opacity: 40 }; }
-}
-
 export function useStudioTheme() {
-  const { scene, setScene } = useScene();
-  const saved = useSyncExternalStore(subscribe, getSnapshot, () => null);
-  const [override, setOverride] = useState<ReturnType<typeof parse> | null>(null);
-  const state = override ?? parse(saved);
-  const preset = state.preset ?? scene;
-  const hasBg = isSeason(preset);
-  const theme = hasBg ? "dark" : pure[preset][0];
-  const opacity = state.opacity;
-
-  function update(value: typeof state) {
-    setOverride(value);
-    try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* 当前页面仍然生效 */ }
-  }
+  const { style, update, setScene } = useScene();
+  const preset = (style.paper + "-pure") as Pure;
+  const theme = pure[preset][0];
+  const { opacity, scenery: hasBg } = style;
   function setPreset(next: StudioPreset) {
-    if (isSeason(next)) setScene(next);
-    update({ ...state, preset: isSeason(next) ? null : next });
+    if (isSeason(next)) {
+      setScene(next);
+      update({ scenery: true });
+    } else update({ paper: next.split("-")[0] as typeof style.paper });
   }
   function setOpacity(value: number) {
-    update({ ...state, opacity: Math.max(15, Math.min(70, Math.round(value))) });
+    update({ opacity: Math.max(15, Math.min(70, Math.round(value))) });
   }
 
-  // 场景模式直接露出全局互动背景，纯色模式继续保留独立的阅读配色。
   const rootStyle = {
     "--studio-theme": theme,
     "--studio-opacity-raw": String(opacity),
@@ -64,7 +38,16 @@ export function useStudioTheme() {
     ...(hasBg ? { backgroundColor: "transparent" } : {}),
   } as CSSProperties;
   return {
-    preset, setPreset, theme, opacity, setOpacity, rootStyle, hasBg,
-    canAdjustOpacity: hasBg, opacityMin: 15, opacityMax: 70, opacityLabel: "风景浓度",
+    preset,
+    setPreset,
+    theme,
+    opacity,
+    setOpacity,
+    rootStyle,
+    hasBg,
+    canAdjustOpacity: hasBg,
+    opacityMin: 15,
+    opacityMax: 70,
+    opacityLabel: "风景浓度",
   };
 }

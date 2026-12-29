@@ -106,6 +106,9 @@ export const UserScalarFieldEnum = {
   image: 'image',
   password: 'password',
   bio: 'bio',
+  roomStyle: 'roomStyle',
+  claimedStreakCards: 'claimedStreakCards',
+  rewardCards: 'rewardCards',
   theme: 'theme',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -252,6 +255,8 @@ export const StudyRecordScalarFieldEnum = {
   totalMinutes: 'totalMinutes',
   subject: 'subject',
   checkinId: 'checkinId',
+  planId: 'planId',
+  todoId: 'todoId',
   createdAt: 'createdAt'
 } as const
 
@@ -470,6 +475,7 @@ export type AgentScheduleScalarFieldEnum = (typeof AgentScheduleScalarFieldEnum)
 
 
 export const ChatMessageScalarFieldEnum = {
+  room: 'room',
   id: 'id',
   userId: 'userId',
   role: 'role',
@@ -550,14 +556,6 @@ export const QueryMode = {
 export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
 
 
-export const NullsOrder = {
-  first: 'first',
-  last: 'last'
-} as const
-
-export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
-
-
 export const JsonNullValueFilter = {
   DbNull: DbNull,
   JsonNull: JsonNull,
@@ -565,4 +563,12 @@ export const JsonNullValueFilter = {
 } as const
 
 export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
+
+
+export const NullsOrder = {
+  first: 'first',
+  last: 'last'
+} as const
+
+export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
 

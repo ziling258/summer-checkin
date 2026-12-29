@@ -1,3 +1,4 @@
+import { roomCommand, type RoomCommand } from "@/lib/room-command";
 // ============================================================
 // Day 7 学习要点：Tool Calling — 让 AI 操作项目已有功能
 //
@@ -34,7 +35,12 @@ import type {
  */
 export function createStudyTools(
   userId: string,
-  opts?: { excludeCreatePlan?: boolean; conversation?: string; memories?: string }
+  opts?: {
+    dispatch?: (command: RoomCommand) => void;
+    excludeCreatePlan?: boolean;
+    conversation?: string;
+    memories?: string;
+  },
 ) {
   // ============================================================
   // Tool 1: 创建学习计划
@@ -171,6 +177,8 @@ export function createStudyTools(
 
         const checkinList: CheckinInfo[] = checkins.map((c) => ({
           content: c.content,
+          mood: c.mood,
+          subject: c.subject,
           planName: c.plan?.name ?? null,
           date: c.checkinDate.toISOString(),
         }));
@@ -190,8 +198,7 @@ export function createStudyTools(
   // Day 13 新增：长期记忆工具
   // ============================================================
   const getMyMemories = tool({
-    description:
-      "查询 AI 对用户的长期记忆（偏好、目标等）。传 query 按语义搜索，不传返回最重要。",
+    description: "查询 AI 对用户的长期记忆（偏好、目标等）。传 query 按语义搜索，不传返回最重要。",
 
     inputSchema: z.object({
       limit: z.number().optional().describe("返回条数，默认 10"),
@@ -233,7 +240,7 @@ export function createStudyTools(
   // ============================================================
   const getStudyStats = tool({
     description:
-      "获取用户学习统计（打卡天数、连续打卡、计划进度、任务完成）。制定计划/分析学情前先调用。",
+      "获取用户学习统计（今日、本周和累计专注分钟、本周科目投入、打卡天数、连续打卡、计划进度、任务完成）。制定计划/分析学情前先调用。",
 
     inputSchema: z.object({}),
 
@@ -241,14 +248,28 @@ export function createStudyTools(
       return safeExecute("getStudyStats", async () => {
         const stats = await getStudyStatsData(userId);
         console.log(
-          `[getStudyStats] ✅ 连续${stats.streak}天 | 打卡${stats.totalCheckins}次 | ${stats.activePlans.length}个计划`
+          `[getStudyStats] ✅ 连续${stats.streak}天 | 打卡${stats.totalCheckins}次 | ${stats.activePlans.length}个计划`,
         );
         return { success: true, stats };
       });
     },
   });
 
+  const configureRoom = tool({
+    description:
+      "准备自习室操作，需要用户确认后生效。scene 为四季英文，mix 为各音轨 0 到 100，minutes 为 1 到 180 分钟，start 开始专注，checkin 签到。只传用户要求的字段。",
+    inputSchema: roomCommand.omit({ until: true }),
+    execute: async (cmd) => {
+      if (cmd.planId && !(await prisma.plan.count({ where: { userId, id: cmd.planId } })))
+        return { success: false, message: "请重新选择计划" };
+      if (cmd.todoId && !(await prisma.todo.count({ where: { userId, id: cmd.todoId } })))
+        return { success: false, message: "请重新选择待办" };
+      opts?.dispatch?.(cmd);
+      return { success: true, message: "已准备好，等待用户在页面确认" };
+    },
+  });
   return {
+    ...(opts?.dispatch ? { configureRoom } : {}),
     // 在文档工作室编辑已有计划时，不提供 createPlan，避免 AI 既改当前计划又新建一个
     ...(opts?.excludeCreatePlan ? {} : { createPlan }),
     getMyPlans,

@@ -111,7 +111,7 @@ export function formatReportAsMarkdown(report: DailyReport | WeeklyReport): stri
     `已经连续打卡 **${report.stats.streak} 天**，继续保持！`,
     "",
     ...(report.stats.todayFocusSessions > 0 ? [
-      `今天完成了 **${report.stats.todayFocusSessions} 个番茄钟**，专注了 **${report.stats.todayFocusMinutes} 分钟** 🍅`,
+      `今天完成了 **${report.stats.todayFocusSessions} 次专注**，专注了 **${report.stats.todayFocusMinutes} 分钟** 🍅`,
       "",
     ] : []),
     ...(report.strengths.length > 0 ? [

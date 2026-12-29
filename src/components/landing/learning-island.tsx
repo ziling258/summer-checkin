@@ -683,6 +683,55 @@ function useReducedMotion() {
 }
 
 // ── 场景光：跟随 palette（雪/雨两套完全不同的环境色） ──
+function IslandRewards({ hours, visits }: { hours: number; visits: number }) {
+  const palette = usePalette();
+  const lights = Math.min(24, Math.floor(hours));
+  const islands = Math.min(10, Math.floor(hours / 5) + Math.floor(Math.max(visits - 45, 0) / 7));
+  return (
+    <group>
+      {Array.from({ length: lights }, (_, i) => {
+        const angle = i * 2.4;
+        return (
+          <group
+            key={i}
+            position={[Math.cos(angle) * 3.85, 0.6 + (i % 4) * 0.28, Math.sin(angle) * 2.9]}
+          >
+            <mesh>
+              <cylinderGeometry args={[0.07, 0.07, 0.17, 8]} />
+              <meshBasicMaterial color="#ffdf8b" />
+            </mesh>
+            <mesh position={[0, 0.1, 0]}>
+              <coneGeometry args={[0.1, 0.055, 8]} />
+              <meshStandardMaterial color="#99442f" />
+            </mesh>
+            <mesh>
+              <sphereGeometry args={[0.19, 12, 8]} />
+              <meshBasicMaterial transparent opacity={0.14} depthWrite={false} color="#ffc776" />
+            </mesh>
+          </group>
+        );
+      })}
+      {Array.from({ length: islands }, (_, i) => {
+        const a = i * 2.4 + 0.45;
+        return (
+          <group key={i} position={[Math.cos(a) * 4.45, 0.48 + (i % 3) * 0.3, Math.sin(a) * 3.35]}>
+            <mesh position={[0, -0.21, 0]} rotation={[0, 0, Math.PI]}>
+              <coneGeometry args={[0.4, 0.55, 6]} />
+              <meshStandardMaterial color={palette.tileSide} />
+            </mesh>
+            <mesh>
+              <cylinderGeometry args={[0.37, 0.41, 0.14, 6]} />
+              <meshStandardMaterial color={palette.mossTop} />
+            </mesh>
+            <group position={[0, 0.07, 0]}>
+              <TinyHouse variant={i} />
+            </group>
+          </group>
+        );
+      })}
+    </group>
+  );
+}
 function SceneLights() {
   const palette = usePalette();
   return (
@@ -711,6 +760,7 @@ export function LearningIsland({
 
   const { scene } = useScene();
   const palette = PALETTES[scene];
+  const night=totalHours>=1;
 
   return (
     <PaletteContext.Provider value={palette}>
@@ -726,12 +776,14 @@ export function LearningIsland({
           camera={{ position: [8, 8, 9], zoom: 62, near: 0.1, far: 120 }}
           gl={{ antialias: true, alpha: true }}
         >
-          <ambientLight intensity={1.4} />
+          <ambientLight intensity={night?.62:1.4} color={night?'#97afff':'#ffffff'} />
+          <IslandRewards hours={totalHours} visits={totalCheckins}/>
+          {night&&<pointLight position={[0,2,0]} intensity={6} distance={6} color="#ffc782"/>}
           <SceneLights />
           <directionalLight
             castShadow
             position={[5, 10, 4]}
-            intensity={2.0}
+            intensity={night?.85:2.0}
             color="#f0faf0"
             shadow-mapSize-width={1024}
             shadow-mapSize-height={1024}

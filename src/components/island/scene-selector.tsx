@@ -5,6 +5,7 @@ import { CaretDown, Flower, Leaf, CloudRain, Snowflake } from "@phosphor-icons/r
 import { useScene } from "@/context/scene-context";
 import { SEASONS, SCENE_COPY, type SceneType } from "@/lib/scene-meta";
 
+import {WallpaperControls} from './wallpaper-controls';
 const icons = { spring: Flower, summer: CloudRain, autumn: Leaf, winter: Snowflake };
 export function SeasonIcon({ id }: { id: SceneType }) {
   const Icon = icons[id];
@@ -25,15 +26,36 @@ export function SceneSelector() {
   }, [open]);
 
   return (
-    <div ref={root} className="relative z-30 inline-block" data-tour="scene-selector"
-      onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
-      <button type="button" aria-label={`切换季节，当前为${copy.labelLong}`} aria-expanded={open}
-        onClick={() => setOpen(!open)} className="flex items-center gap-1.5 rounded-full border border-white/20 bg-black/25 px-3 py-2 text-xs whitespace-nowrap text-white backdrop-blur-md">
-        <SeasonIcon id={scene} /><span className="hidden sm:inline">{copy.labelLong}</span><span className="sm:hidden">{copy.labelShort}</span><CaretDown />
+    <div
+      ref={root}
+      className="relative z-30 inline-block"
+      data-tour="scene-selector"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") setOpen(false);
+      }}
+    >
+      <button
+        type="button"
+        aria-label={`切换季节，当前为${copy.labelLong}`}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="flex items-center gap-1.5 rounded-full border border-white/20 bg-black/25 px-3 py-2 text-xs whitespace-nowrap text-white backdrop-blur-md"
+      >
+        <SeasonIcon id={scene} />
+        <span className="hidden sm:inline">{copy.labelLong}</span>
+        <span className="sm:hidden">{copy.labelShort}</span>
+        <CaretDown />
       </button>
       {open && (
-        <div className="absolute left-0 top-full mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-white/10 bg-background/95 p-3 shadow-xl">
-          <SeasonGrid scene={scene} onSelect={(id) => { setScene(id); setOpen(false); }} />
+        <div className="absolute left-0 top-full mt-2 max-h-[calc(100dvh-11rem)] overflow-y-auto w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-white/10 bg-background/95 p-3 shadow-xl">
+          <SeasonGrid
+            scene={scene}
+            onSelect={(id) => {
+              setScene(id);
+              setOpen(false);
+            }}
+          />
+          <WallpaperControls />
         </div>
       )}
     </div>

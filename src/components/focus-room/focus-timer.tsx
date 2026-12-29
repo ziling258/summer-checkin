@@ -1,484 +1,489 @@
 "use client";
+import { useEffect, useState, useRef, useEffectEvent } from "react";
+import {
+  Play,
+  Pause,
+  SkipForward,
+  ArrowCounterClockwise,
+  SlidersHorizontal,
+  PictureInPicture,
+} from "@phosphor-icons/react";
+import { toast } from "sonner";
+import { useBrowserFocus, settle } from "./browser-focus";
+import {
+  defaults,
+  advance,
+  earnedMinutes,
+  elapsed,
+  limit,
+  restoreClock,
+  type Clock,
+  type Item,
+} from "@/lib/study-clock";
+import { roomCommand } from "@/lib/room-command";
+import { useScene } from "@/context/scene-context";
+import { typing } from "@/lib/room-media";
 
-import { useState, useEffect, useRef, forwardRef, useImperativeHandle } from "react";
-import { Play, Pause, SkipForward, ArrowCounterClockwise } from "@phosphor-icons/react";
-import { motion, AnimatePresence } from "motion/react";
-import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
-
-export type TimerMode = "focus" | "break";
-
-export interface PomodoroHandle {
-  start: () => void;
-  pause: () => void;
-  reset: () => void;
-  skip: () => void;
-  getIsRunning: () => boolean;
-  getMode: () => TimerMode;
+function newId() {
+  return "focus-" + (crypto.randomUUID?.() ?? Date.now() + "-" + Math.random().toString(36).slice(2));
 }
-
-interface FocusTimerProps {
+function timeCode(seconds: number) {
+  return [Math.floor(seconds / 60), seconds % 60].map((v) => String(v).padStart(2, "0")).join(":");
+}
+export function FocusTimer({
+  userId,
+  plans,
+  todos,
+  immersive,
+}: {
   userId: string;
-  focusMinutes?: number;
-  breakMinutes?: number;
-  onRestoreFocusMinutes?: (minutes: number) => void;
-  immersive?: boolean;
-  /** 非沉浸模式下点击"开始"时触发，用于让父组件进入沉浸模式 */
-  onStart?: () => void;
-}
-
-const RING_RADIUS = 108;
-const CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
-const SVG_SIZE = 260;
-const SVG_CENTER = SVG_SIZE / 2;
-
-function storageKeyFor(userId: string) {
-  return `pomodoro-state:${userId}`;
-}
-
-interface TimerSnapshot {
-  mode: TimerMode;
-  round: number;
-  completed: number;
-  focusMinutes: number;
-  breakMinutes: number;
-  isRunning: boolean;
-  remaining: number;
-  expiresAt: number | null;
-  sessionId: string;
-}
-
-function createSessionId() {
-  const id = typeof crypto !== "undefined" && "randomUUID" in crypto
-    ? crypto.randomUUID()
-    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  return `focus-${id}`;
-}
-
-function load(storageKey: string): TimerSnapshot | null {
-  try {
-    const raw = localStorage.getItem(storageKey);
-    if (!raw) return null;
-
-    const value: unknown = JSON.parse(raw);
-    if (!value || typeof value !== "object") return null;
-
-    const snapshot = value as Record<string, unknown>;
-    const expiresAt = snapshot.expiresAt;
-    if (
-      (snapshot.mode !== "focus" && snapshot.mode !== "break") ||
-      !Number.isInteger(snapshot.round) || Number(snapshot.round) < 1 ||
-      !Number.isInteger(snapshot.completed) || Number(snapshot.completed) < 0 ||
-      !Number.isFinite(snapshot.focusMinutes) || Number(snapshot.focusMinutes) <= 0 ||
-      !Number.isFinite(snapshot.breakMinutes) || Number(snapshot.breakMinutes) <= 0 ||
-      typeof snapshot.isRunning !== "boolean" ||
-      !Number.isInteger(snapshot.remaining) || Number(snapshot.remaining) < 0 ||
-      (expiresAt !== undefined && expiresAt !== null && !Number.isFinite(expiresAt))
-    ) return null;
-
-    return {
-      mode: snapshot.mode,
-      round: Number(snapshot.round),
-      completed: Number(snapshot.completed),
-      focusMinutes: Number(snapshot.focusMinutes),
-      breakMinutes: Number(snapshot.breakMinutes),
-      isRunning: snapshot.isRunning,
-      remaining: Number(snapshot.remaining),
-      expiresAt: typeof expiresAt === "number" ? expiresAt : null,
-      sessionId: typeof snapshot.sessionId === "string" && snapshot.sessionId.startsWith("focus-")
-        ? snapshot.sessionId
-        : createSessionId(),
-    };
-  } catch {
-    return null;
+  plans: Item[];
+  todos: Item[];
+  immersive: boolean;
+}) {
+  const { setScene, owner } = useScene();
+  const key = "pomodoro-state:" + userId;
+  const [clock, setClock] = useState(defaults);
+  const [now, setNow] = useState(0);
+  const [ready, setReady] = useState(false);
+  const settings = useRef<HTMLDialogElement>(null);
+  const endDialog = useRef<HTMLDialogElement>(null);
+  const [reset, setReset] = useState(false);
+  const [notes, setNotes] = useState("");
+  const running = !!clock.since;
+  const locked = running || clock.spent > 0;
+  const current = elapsed(clock, now);
+  const stopwatch = clock.up && !clock.rest;
+  const text = timeCode(
+    stopwatch ? Math.floor(current / 1000) : Math.ceil((limit(clock) - current) / 1000),
+  );
+  const label = clock.rest ? (clock.round % 4 === 0 ? "长休息" : "休息") : stopwatch ? "正计时" : "专注";
+  const task =
+    todos.find((t) => t.id === clock.todoId)?.title ??
+    plans.find((t) => t.id === clock.planId)?.title ??
+    clock.subject;
+  const showPiP = useBrowserFocus(clock, text, label, userId);
+  function commit(value: Clock) {
+    setClock(value);
+    setNow(Date.now());
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      /* 本次有效 */
+    }
   }
-}
-
-function save(storageKey: string, s: TimerSnapshot) {
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(s));
-  } catch {}
-}
-
-function secondsUntil(expiresAt: number) {
-  return Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
-}
-
-function playBeep(f: number) {
-  try {
-    const ctx = new AudioContext();
-    const osc = ctx.createOscillator(); const gain = ctx.createGain();
-    osc.connect(gain); gain.connect(ctx.destination);
-    osc.frequency.value = f; gain.gain.value = 0.12;
-    osc.start();
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.8);
-    osc.stop(ctx.currentTime + 1.8);
-  } catch {}
-}
-
-async function recordCompletedFocusSession(minutes: number, sessionId: string, source: "timer" | "restore") {
-  console.info("[focus-session] full focus duration reached; sending to backend", {
-    durationMinutes: minutes,
-    source,
-    sessionId,
+  function update(value: Partial<Clock>) {
+    commit({ ...clock, ...value });
+  }
+  function toggle() {
+    if (!ready) return;
+    const t = Date.now();
+    update(
+      running
+        ? { spent: elapsed(clock, t), since: 0 }
+        : { since: t, sessionId: clock.sessionId || newId() },
+    );
+  }
+  function record(c: Clock, minutes: number, endedAt: number) {
+    if (!c.rest && minutes >= 1)
+      void settle(userId, {
+        sessionId: c.sessionId || newId(),
+        durationMinutes: minutes,
+        endedAt,
+        subject: c.subject,
+        planId: c.planId,
+        todoId: c.todoId,
+      });
+  }
+  function finish(save: boolean) {
+    if (save) record(clock, earnedMinutes(clock, clock.spent), Date.now());
+    const next = reset
+      ? { ...clock, offset: 0, spent: 0, sessionId: "", since: 0 }
+      : advance({ ...clock, auto: false }, Date.now(), newId());
+    commit({ ...next, auto: clock.auto });
+    endDialog.current?.close();
+  }
+  function stop(restart: boolean) {
+    const spent = elapsed(clock, Date.now());
+    if (clock.rest || !spent) {
+      commit(
+        restart
+          ? { ...clock, offset: 0, spent: 0, since: 0, sessionId: "" }
+          : { ...advance(clock, Date.now(), newId()), since: 0, sessionId: "" },
+      );
+      return;
+    }
+    update({ spent, since: 0 });
+    setReset(restart);
+    endDialog.current?.showModal();
+  }
+  const tick = useEffectEvent(() => {
+    const t = Date.now();
+    setNow(t);
+    if (!clock.since || elapsed(clock, t) < limit(clock)) return;
+    settings.current?.close();
+    const endedAt = clock.since + limit(clock) - clock.spent;
+    record(clock, earnedMinutes(clock, limit(clock)), endedAt);
+    window.dispatchEvent(new Event("room:chime"));
+    const message = label + "结束";
+    if (clock.alerts && "Notification" in window && Notification.permission === "granted") {
+      try {
+        new Notification(message, { silent: true });
+      } catch {
+        toast.info(message);
+      }
+    } else toast.info(message);
+    const next = advance(clock, t, newId());
+    commit(t - endedAt > 60000 ? { ...next, since: 0, sessionId: "" } : next);
   });
-  try {
-    const response = await fetch("/api/focus/sessions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ durationMinutes: minutes, sessionId }),
-    });
-    const result = await response.json().catch(() => null) as { ok?: boolean; recordId?: string; error?: string } | null;
-    if (!response.ok || result?.ok !== true) {
-      console.error("[focus-session] backend rejected completed session", { status: response.status, error: result?.error });
-      return;
-    }
-    console.info("[focus-session] backend saved completed session", {
-      durationMinutes: minutes,
-      recordId: result?.recordId,
-      sessionId,
-    });
-  } catch (error) {
-    console.error("[focus-session] failed to send completed session", error);
-  }
-}
-
-export const FocusTimer = forwardRef<PomodoroHandle, FocusTimerProps>(function FocusTimer(
-  { userId, focusMinutes = 25, breakMinutes = 5, onRestoreFocusMinutes, immersive = false, onStart },
-  ref,
-) {
-  const storageKey = storageKeyFor(userId);
-  const [mode, setMode] = useState<TimerMode>("focus");
-  const [round, setRound] = useState(1);
-  const [completed, setCompleted] = useState(0);
-  const [isRunning, setIsRunning] = useState(false);
-  const [remaining, setRemaining] = useState(focusMinutes * 60);
-  const [hydrated, setHydrated] = useState(false);
-
-  const modeRef = useRef(mode); modeRef.current = mode;
-  const isRunningRef = useRef(isRunning); isRunningRef.current = isRunning;
-  const remainingRef = useRef(remaining); remainingRef.current = remaining;
-  const focusMinRef = useRef(focusMinutes); focusMinRef.current = focusMinutes;
-  const breakMinRef = useRef(breakMinutes); breakMinRef.current = breakMinutes;
-  const roundRef = useRef(round); roundRef.current = round;
-  const completedRef = useRef(completed); completedRef.current = completed;
-  const expiresAtRef = useRef<number | null>(null);
-  const sessionIdRef = useRef(createSessionId());
-  const appliedFocusMinutesRef = useRef(focusMinutes);
-  const appliedBreakMinutesRef = useRef(breakMinutes);
-  const onRestoreFocusMinutesRef = useRef(onRestoreFocusMinutes);
-  onRestoreFocusMinutesRef.current = onRestoreFocusMinutes;
-
-  const totalSeconds = mode === "focus" ? focusMinutes * 60 : breakMinutes * 60;
-
-  // ── 持久化 ──
-  function persist(running: boolean, rem: number, expiresAt: number | null) {
-    save(storageKey, {
-      mode: modeRef.current, round: roundRef.current, completed: completedRef.current,
-      focusMinutes: focusMinRef.current, breakMinutes: breakMinRef.current,
-      isRunning: running, remaining: rem, expiresAt,
-      sessionId: sessionIdRef.current,
-    });
-  }
-
-  // 浏览器存储只能在挂载后读取，保证服务端和客户端的首次渲染一致。
   useEffect(() => {
-    const snapshot = load(storageKey);
-    if (!snapshot) {
-      setHydrated(true);
-      return;
+    if (!running) return;
+    const id = setInterval(() => tick(), 300);
+    return () => clearInterval(id);
+  }, [running]);
+  useEffect(() => {
+    if (owner !== userId) return;
+    let live = true;
+    function read() {
+      try {
+        return restoreClock(JSON.parse(localStorage.getItem(key) ?? "null"));
+      } catch {
+        return defaults;
+      }
     }
-
-    appliedFocusMinutesRef.current = snapshot.focusMinutes;
-    appliedBreakMinutesRef.current = snapshot.breakMinutes;
-    onRestoreFocusMinutesRef.current?.(snapshot.focusMinutes);
-    modeRef.current = snapshot.mode;
-    roundRef.current = snapshot.round;
-    completedRef.current = snapshot.completed;
-    sessionIdRef.current = snapshot.sessionId;
-    setMode(snapshot.mode);
-    setRound(snapshot.round);
-    setCompleted(snapshot.completed);
-
-    if (snapshot.isRunning) {
-      const deadline = snapshot.expiresAt ?? Date.now() + snapshot.remaining * 1000;
-      const restoredRemaining = secondsUntil(deadline);
-
-      if (restoredRemaining > 0) {
-        expiresAtRef.current = deadline;
-        remainingRef.current = restoredRemaining;
-        isRunningRef.current = true;
-        setRemaining(restoredRemaining);
-        setIsRunning(true);
-        save(storageKey, { ...snapshot, remaining: restoredRemaining, expiresAt: deadline });
-      } else {
-        const nextMode: TimerMode = snapshot.mode === "focus" ? "break" : "focus";
-        const nextRound = snapshot.mode === "break" ? snapshot.round + 1 : snapshot.round;
-        const nextCompleted = snapshot.mode === "focus" ? snapshot.completed + 1 : snapshot.completed;
-        const nextRemaining = (nextMode === "focus" ? snapshot.focusMinutes : snapshot.breakMinutes) * 60;
-        const nextSessionId = snapshot.mode === "break" ? createSessionId() : snapshot.sessionId;
-        modeRef.current = nextMode;
-        roundRef.current = nextRound;
-        completedRef.current = nextCompleted;
-        remainingRef.current = nextRemaining;
-        sessionIdRef.current = nextSessionId;
-        setMode(nextMode);
-        setRound(nextRound);
-        setCompleted(nextCompleted);
-        setRemaining(nextRemaining);
-        if (snapshot.mode === "focus") {
-          void recordCompletedFocusSession(snapshot.focusMinutes, snapshot.sessionId, "restore");
+    function load() {
+      if (!live) return;
+      setClock(read());
+      setNow(Date.now());
+      setReady(true);
+    }
+    function sync(e: StorageEvent) {
+      if (e.key === key) load();
+    }
+    function act() {
+      if (!live) return;
+      const queue = "room:action:" + userId;
+      try {
+        const raw = sessionStorage.getItem(queue);
+        if (!raw) return;
+        sessionStorage.removeItem(queue);
+        const cmd = roomCommand.parse(JSON.parse(raw));
+        const prev = read();
+        if (cmd.scene) setScene(cmd.scene);
+        if (cmd.mix) {
+          window.dispatchEvent(new CustomEvent("room:mix", { detail: cmd.mix }));
+          toast.info("混音已调整，按 M 可切换声音");
         }
-        save(storageKey, { ...snapshot, mode: nextMode, round: nextRound, completed: nextCompleted, isRunning: false, remaining: nextRemaining, expiresAt: null, sessionId: nextSessionId });
+        if (!cmd.minutes && !cmd.subject && !cmd.todoId && !cmd.planId && !cmd.start) return;
+        if (
+          (prev.since || prev.spent) &&
+          (cmd.minutes || cmd.subject || cmd.todoId || cmd.planId || cmd.until)
+        ) {
+          toast.info("已有计时进度，请先结束本轮");
+          return;
+        }
+        const t = Date.now();
+        const duration = cmd.minutes ?? prev.focus;
+        if (cmd.until && cmd.until <= t) {
+          toast.info("该轮共学已结束");
+          return;
+        }
+        const next = {
+          ...prev,
+          focus: duration,
+          up: cmd.minutes ? false : prev.up,
+          rest: cmd.minutes ? false : prev.rest,
+          subject: cmd.subject ?? prev.subject,
+          todoId: cmd.todoId ?? prev.todoId,
+          planId: cmd.planId ?? prev.planId,
+        };
+        if (cmd.start && !prev.since) {
+          next.since = t;
+          next.sessionId = prev.sessionId || newId();
+          if (cmd.until) {
+            next.focus = Math.max(1, Math.ceil((cmd.until - t) / 60000));
+            next.offset = next.spent = next.focus * 60000 - (cmd.until - t);
+          }
+        }
+        localStorage.setItem(key, JSON.stringify(next));
+        load();
+      } catch {
+        toast.error("无法使用此计时设置");
       }
-    } else {
-      remainingRef.current = snapshot.remaining;
-      setRemaining(snapshot.remaining);
     }
-
-    setHydrated(true);
-  }, [storageKey]);
-
-  function handleExpire(withSound = true) {
-    const currentMode = modeRef.current;
-    const nextMode: TimerMode = currentMode === "focus" ? "break" : "focus";
-    const nextRound = currentMode === "break" ? roundRef.current + 1 : roundRef.current;
-    const nextCompleted = currentMode === "focus" ? completedRef.current + 1 : completedRef.current;
-    const nextRemaining = (nextMode === "focus" ? focusMinRef.current : breakMinRef.current) * 60;
-    const completedSessionId = sessionIdRef.current;
-
-    if (withSound) playBeep(800);
-    if (currentMode === "focus") {
-      void recordCompletedFocusSession(focusMinRef.current, completedSessionId, "timer");
-    } else {
-      sessionIdRef.current = createSessionId();
-    }
-    expiresAtRef.current = null;
-    isRunningRef.current = false;
-    modeRef.current = nextMode;
-    roundRef.current = nextRound;
-    completedRef.current = nextCompleted;
-    remainingRef.current = nextRemaining;
-    setIsRunning(false);
-    setMode(nextMode);
-    setRound(nextRound);
-    setCompleted(nextCompleted);
-    setRemaining(nextRemaining);
-    save(storageKey, { mode: nextMode, round: nextRound, completed: nextCompleted, focusMinutes: focusMinRef.current, breakMinutes: breakMinRef.current, isRunning: false, remaining: nextRemaining, expiresAt: null, sessionId: sessionIdRef.current });
-  }
-
-  // 使用绝对截止时间计算，刷新和浏览器后台节流都不会造成计时漂移。
-  useEffect(() => {
-    if (!hydrated || !isRunning) return;
-    const deadline = expiresAtRef.current ?? Date.now() + remainingRef.current * 1000;
-    expiresAtRef.current = deadline;
-    persist(true, remainingRef.current, deadline);
-
-    const update = () => {
-      const next = secondsUntil(deadline);
-      if (next <= 0) {
-        handleExpire();
-        return;
+    queueMicrotask(() => {
+      if (live) {
+        load();
+        act();
+        try {
+          setNotes(localStorage.getItem("room:note:" + userId) ?? "");
+        } catch {
+          /* 可继续编辑 */
+        }
       }
-      if (next !== remainingRef.current) {
-        remainingRef.current = next;
-        setRemaining(next);
-        persist(true, next, deadline);
-      }
+    });
+    window.addEventListener("storage", sync);
+    window.addEventListener("room:action", act);
+    window.addEventListener("room:resume", act);
+    return () => {
+      live = false;
+      window.removeEventListener("storage", sync);
+      window.removeEventListener("room:action", act);
+      window.removeEventListener("room:resume", act);
     };
-    update();
-    const interval = setInterval(update, 250);
-    return () => clearInterval(interval);
-  }, [hydrated, isRunning]);
-
-  // 用户切换预设时长时才重置；恢复存储引起的首次属性同步会被忽略。
+  }, [key, userId, owner, setScene]);
+  const keypress = useEffectEvent((e: KeyboardEvent) => {
+    if (e.code === "Space" && !typing(e.target) && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      e.preventDefault();
+      toggle();
+    }
+  });
   useEffect(() => {
-    if (!hydrated) return;
-    if (focusMinutes === appliedFocusMinutesRef.current && breakMinutes === appliedBreakMinutesRef.current) return;
-
-    appliedFocusMinutesRef.current = focusMinutes;
-    appliedBreakMinutesRef.current = breakMinutes;
-    const seconds = (modeRef.current === "focus" ? focusMinutes : breakMinutes) * 60;
-    expiresAtRef.current = null;
-    isRunningRef.current = false;
-    remainingRef.current = seconds;
-    sessionIdRef.current = createSessionId();
-    setIsRunning(false);
-    setRemaining(seconds);
-    persist(false, seconds, null);
-  }, [hydrated, focusMinutes, breakMinutes]);
-
-  // 进入沉浸模式时若计时器未运行则自动开始（沉浸模式下无操作按钮）
+    const handler = (e: KeyboardEvent) => keypress(e);
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, []);
   useEffect(() => {
-    if (immersive && hydrated && !isRunningRef.current) start();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [immersive, hydrated]);
-
-  function start() {
-    const seconds = remainingRef.current > 0
-      ? remainingRef.current
-      : (modeRef.current === "focus" ? focusMinRef.current : breakMinRef.current) * 60;
-    const deadline = Date.now() + seconds * 1000;
-    remainingRef.current = seconds;
-    expiresAtRef.current = deadline;
-    isRunningRef.current = true;
-    setRemaining(seconds);
-    setIsRunning(true);
-    persist(true, seconds, deadline);
-    console.info("[focus-session] started", {
-      mode: modeRef.current,
-      selectedMinutes: modeRef.current === "focus" ? focusMinRef.current : breakMinRef.current,
-      remainingSeconds: seconds,
-    });
+    const data = running && !clock.rest ? { active: true } : null;
+    window.dispatchEvent(new CustomEvent("room:presence", { detail: data }));
+    return () => {
+      window.dispatchEvent(new CustomEvent("room:presence", { detail: null }));
+    };
+  }, [running, clock.rest]);
+  function openSettings() {
+    const form = settings.current?.querySelector("form");
+    form?.reset();
+    settings.current?.showModal();
   }
-
-  function pause() {
-    const seconds = expiresAtRef.current === null
-      ? remainingRef.current
-      : secondsUntil(expiresAtRef.current);
-    remainingRef.current = seconds;
-    expiresAtRef.current = null;
-    isRunningRef.current = false;
-    setRemaining(seconds);
-    setIsRunning(false);
-    persist(false, seconds, null);
-    console.info("[focus-session] paused; nothing sent to backend", {
-      mode: modeRef.current,
-      remainingSeconds: seconds,
-      completedMinutes: modeRef.current === "focus" ? focusMinRef.current - Math.ceil(seconds / 60) : 0,
-    });
-  }
-
-  function reset() {
-    const seconds = focusMinRef.current * 60;
-    sessionIdRef.current = createSessionId();
-    expiresAtRef.current = null;
-    isRunningRef.current = false;
-    modeRef.current = "focus";
-    roundRef.current = 1;
-    completedRef.current = 0;
-    remainingRef.current = seconds;
-    setIsRunning(false);
-    setMode("focus");
-    setRound(1);
-    setCompleted(0);
-    setRemaining(seconds);
-    save(storageKey, { mode: "focus", round: 1, completed: 0, focusMinutes: focusMinRef.current, breakMinutes: breakMinRef.current, isRunning: false, remaining: seconds, expiresAt: null, sessionId: sessionIdRef.current });
-    console.info("[focus-session] reset; nothing sent to backend");
-  }
-
-  function skip() {
-    const currentMode = modeRef.current;
-    const nextMode: TimerMode = currentMode === "focus" ? "break" : "focus";
-    const nextRound = currentMode === "break" ? roundRef.current + 1 : roundRef.current;
-    const seconds = (nextMode === "focus" ? focusMinRef.current : breakMinRef.current) * 60;
-    if (nextMode === "focus") sessionIdRef.current = createSessionId();
-    expiresAtRef.current = null;
-    isRunningRef.current = false;
-    modeRef.current = nextMode;
-    roundRef.current = nextRound;
-    remainingRef.current = seconds;
-    setIsRunning(false);
-    setMode(nextMode);
-    setRound(nextRound);
-    setRemaining(seconds);
-    save(storageKey, { mode: nextMode, round: nextRound, completed: completedRef.current, focusMinutes: focusMinRef.current, breakMinutes: breakMinRef.current, isRunning: false, remaining: seconds, expiresAt: null, sessionId: sessionIdRef.current });
-    console.info("[focus-session] skipped; nothing sent to backend", { from: currentMode });
-  }
-
-  useImperativeHandle(ref, () => ({
-    start,
-    pause,
-    reset,
-    skip,
-    getIsRunning: () => isRunningRef.current,
-    getMode: () => modeRef.current,
-  }));
-
-  const progress = totalSeconds > 0 ? 1 - remaining / totalSeconds : 0;
-  const dashOffset = CIRCUMFERENCE * (1 - progress);
-  const displayMin = Math.floor(remaining / 60);
-  const displaySec = remaining % 60;
-  const timeDisplay = `${String(displayMin).padStart(2, "0")}:${String(displaySec).padStart(2, "0")}`;
-
-  if (immersive) {
-    return <span className="immersive-timer tabular-nums select-none cursor-default">{timeDisplay}</span>;
-  }
-
-  return (
-    <div className="flex flex-col items-center">
-      <div className="relative">
-        <svg width={SVG_SIZE} height={SVG_SIZE} className="-rotate-90" viewBox={`0 0 ${SVG_SIZE} ${SVG_SIZE}`}>
-          <circle cx={SVG_CENTER} cy={SVG_CENTER} r={RING_RADIUS} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth={5} />
-          <motion.circle cx={SVG_CENTER} cy={SVG_CENTER} r={RING_RADIUS}
-            fill="none" stroke="var(--theme-primary)" strokeWidth={5} strokeLinecap="round"
-            strokeDasharray={CIRCUMFERENCE}
-            initial={false}
-            animate={{ strokeDashoffset: dashOffset }}
-            transition={{ duration: 0.5, ease: "linear" }}
-            style={{ filter: "drop-shadow(0 0 12px color-mix(in srgb, var(--theme-primary) 50%, transparent))" }}
-          />
-        </svg>
-        <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="mb-1.5 text-xs font-medium tracking-[0.15em] text-muted-foreground uppercase">
-            Round {round} · {mode === "focus" ? "专注" : "休息"}
-          </span>
-          <div className="flex items-baseline gap-0.5">
-            <span className="text-[3.5rem] font-extralight tabular-nums tracking-tighter text-foreground">
-              {timeDisplay}
-            </span>
-          </div>
-        </div>
-      </div>
-      <div className="mt-8 flex items-center gap-5">
-        <Tooltip>
-          <TooltipTrigger render={
-            <button onClick={reset}
-              className="flex h-12 w-12 items-center justify-center rounded-full bg-white/5 text-muted-foreground transition-all hover:bg-white/10 hover:text-foreground"
-              aria-label="重置" />
-          }>
-            <ArrowCounterClockwise className="h-5 w-5" />
-          </TooltipTrigger>
-          <TooltipContent>重置</TooltipContent>
-        </Tooltip>
-        <Tooltip>
-          <TooltipTrigger render={
-            <button onClick={() => {
-              if (isRunning) {
-                pause();
-              } else if (!immersive && onStart) {
-                onStart();
-              } else {
-                start();
-              }
-            }}
-              className="flex h-16 w-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl shadow-primary/25 transition-all hover:scale-105 active:scale-95"
-              aria-label={isRunning ? "暂停" : "开始"} />
-          }>
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div key={isRunning ? "pause" : "play"} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }} transition={{ duration: 0.15 }}>
-                {isRunning ? <Pause className="h-7 w-7" weight="fill" /> : <Play className="ml-1 h-7 w-7" weight="fill" />}
-              </motion.div>
-            </AnimatePresence>
-          </TooltipTrigger>
-          <TooltipContent>{isRunning ? "暂停" : "开始"}</TooltipContent>
-        </Tooltip>
-        <Tooltip>
-          <TooltipTrigger render={
-            <button onClick={skip}
-              className="flex h-12 w-12 items-center justify-center rounded-full bg-white/5 text-muted-foreground transition-all hover:bg-white/10 hover:text-foreground"
-              aria-label="跳过" />
-          }>
-            <SkipForward className="h-5 w-5" />
-          </TooltipTrigger>
-          <TooltipContent>跳过</TooltipContent>
-        </Tooltip>
-      </div>
-      {completed > 0 && (
-        <div className="mt-5 flex items-center gap-1.5">
-          {Array.from({ length: Math.min(completed, 8) }).map((_, i) => <span key={i} className="h-2.5 w-2.5 rounded-sm bg-primary/70" />)}
-          {completed > 8 && <span className="ml-1 text-xs text-muted-foreground">×{completed}</span>}
-        </div>
-      )}
+  const controls = (
+    <div className="flex items-center justify-center gap-5">
+      <button aria-label="重置" onClick={() => stop(true)} className="rounded-full bg-white/10 p-3">
+        <ArrowCounterClockwise size={18} />
+      </button>
+      <button
+        aria-label={running ? "暂停" : clock.spent ? "继续" : "开始"}
+        disabled={!ready}
+        onClick={toggle}
+        className="rounded-full bg-primary p-4 text-primary-foreground shadow-lg transition hover:scale-105"
+      >
+        {running ? <Pause weight="fill" size={22} /> : <Play weight="fill" size={22} />}
+      </button>
+      <button
+        aria-label="提前结束或跳过"
+        onClick={() => stop(false)}
+        className="rounded-full bg-white/10 p-3"
+      >
+        <SkipForward size={18} />
+      </button>
     </div>
   );
-});
+  return (
+    <div
+      className={"flex w-full flex-col items-center text-white " + (immersive ? "group" : "gap-4 p-5")}
+    >
+      {!immersive && (
+        <div className="flex w-full justify-center gap-1 text-xs">
+          {[25, 45, 60, 0].map((v) => (
+            <button
+              key={v}
+              disabled={locked || clock.rest}
+              onClick={() => update({ up: !v, focus: v || clock.focus })}
+              className={
+                "rounded-lg px-3 py-2 " +
+                ((v ? clock.focus === v && !clock.up : clock.up) ? "bg-white/20" : "text-white/75")
+              }
+            >
+              {v ? v + " 分" : "正计时"}
+            </button>
+          ))}
+          <button aria-label="计时设置" className="p-2" onClick={openSettings}>
+            <SlidersHorizontal size={17} />
+          </button>
+        </div>
+      )}
+      <div className={immersive ? "relative py-4" : "relative grid size-[222px] place-items-center"}>
+        {!immersive && (
+          <svg className="absolute inset-0 -rotate-90" viewBox="0 0 220 220">
+            <circle cx="110" cy="110" r="104" fill="none" stroke="#ffffff26" strokeWidth="4" />
+            <circle
+              cx="110"
+              cy="110"
+              r="104"
+              pathLength="100"
+              strokeDasharray="100"
+              strokeDashoffset={
+                100 * (1 - (stopwatch ? (current % 3600000) / 3600000 : current / limit(clock)))
+              }
+              fill="none"
+              stroke="var(--season-accent)"
+              strokeWidth="4"
+              strokeLinecap="round"
+            />
+          </svg>
+        )}
+        <div className="text-center">
+          <p className="text-xs tracking-[.18em] text-white/80">
+            第 {clock.round} 轮 · {label}
+          </p>
+          <div
+            className={
+              "tabular-nums " +
+              (immersive ? "immersive-timer" : "text-[3.25rem] font-extralight tracking-tight")
+            }
+          >
+            {text}
+          </div>
+          <p className="mx-auto max-w-40 truncate text-xs text-primary">
+            {task || (!clock.up && clock.focus + " 分钟") || "自由专注"}
+          </p>
+        </div>
+      </div>
+      <div
+        className={
+          immersive
+            ? "flex flex-col gap-3 rounded-3xl bg-black/35 p-4 backdrop-blur-xl transition-opacity hover:opacity-100 focus-within:opacity-100 " +
+              (running ? "[@media(hover:hover)]:opacity-10" : "")
+            : "space-y-4"
+        }
+      >
+        {controls}
+        <div className="flex items-center justify-center gap-4 text-xs text-white/85">
+          <button onClick={openSettings}>{task ? "任务与设置" : "关联任务"}</button>
+          <button onClick={() => void showPiP()} className="flex items-center gap-1">
+            <PictureInPicture size={16} />
+            小窗
+          </button>
+          {immersive && (
+            <details>
+              <summary className="cursor-pointer">速记</summary>
+              <textarea
+                className="mt-2 w-44 rounded-xl bg-black/40 p-3"
+                aria-label="速记便签"
+                maxLength={3000}
+                value={notes}
+                onChange={(e) => {
+                  setNotes(e.target.value);
+                  try {
+                    localStorage.setItem("room:note:" + userId, e.target.value);
+                  } catch {
+                    toast.error("便签无法保存");
+                  }
+                }}
+              />
+            </details>
+          )}
+        </div>
+      </div>
+      <dialog ref={settings} className="study-dialog">
+        <form
+          className="space-y-4"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const data = new FormData(e.currentTarget);
+            const values: Partial<Clock> = {
+              auto: data.has("auto"),
+              awake: data.has("awake"),
+              warn: data.has("warn"),
+              alerts: false,
+            };
+            if (data.has("alerts")) {
+              if ("Notification" in window && (await Notification.requestPermission()) === "granted")
+                values.alerts = true;
+              else toast.info("通知未获授权，将使用站内提醒");
+            }
+            if (!locked) {
+              Object.assign(values, {
+                focus: Number(data.get("focus")),
+                short: Number(data.get("short")),
+                long: Number(data.get("long")),
+                subject: String(data.get("subject")).trim(),
+                planId: data.get("planId") || undefined,
+                todoId: data.get("todoId") || undefined,
+              });
+            }
+            update(values);
+            settings.current?.close();
+          }}
+          key={JSON.stringify(clock)}
+        >
+          <h2 className="text-lg font-semibold">本轮专注</h2>
+          <fieldset disabled={locked} className="space-y-3 disabled:opacity-60">
+            <div className="grid grid-cols-3 gap-3">
+              {(
+                [
+                  ["focus", "专注"],
+                  ["short", "休息"],
+                  ["long", "长休息"],
+                ] as const
+              ).map(([k, title]) => (
+                <label key={k}>
+                  {title}（分）
+                  <input name={k} type="number" min="1" max="180" required defaultValue={clock[k]} />
+                </label>
+              ))}
+            </div>
+            {(
+              [
+                ["planId", "计划", plans],
+                ["todoId", "待办", todos],
+              ] as const
+            ).map(([k, title, items]) => (
+              <label key={k}>
+                {title}
+                <select name={k} defaultValue={clock[k] ?? ""}>
+                  <option value="">不关联</option>
+                  {items.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+            <label>
+              科目
+              <input name="subject" maxLength={60} defaultValue={clock.subject} />
+            </label>
+          </fieldset>
+          <p className="text-xs text-white/70">
+            每四轮长休息一次。正计时最长 12 小时。{locked && "本轮结束后可更改时长和任务。"}
+          </p>
+          {(
+            [
+              ["auto", "自动开始下一阶段"],
+              ["awake", "专注时保持屏幕常亮"],
+              ["alerts", "系统通知"],
+              ["warn", "切回页面时提醒分心"],
+            ] as const
+          ).map(([k, title]) => (
+            <label className="flex items-center gap-2" key={k}>
+              <input type="checkbox" name={k} defaultChecked={clock[k]} />
+              {title}
+            </label>
+          ))}
+          <footer>
+            <button type="button" onClick={() => settings.current?.close()}>
+              取消
+            </button>
+            <button className="study-primary">保存设置</button>
+          </footer>
+        </form>
+      </dialog>
+      <dialog className="study-dialog" ref={endDialog}>
+        <h2>已专注 {earnedMinutes(clock, clock.spent)} 分钟</h2>
+        <p className="my-4 text-xs opacity-80">按完整分钟结算，不足一分钟不计入。取消后保持暂停。</p>
+        <footer>
+          <button onClick={() => endDialog.current?.close()}>取消</button>
+          <button onClick={() => finish(false)}>放弃本轮</button>
+          <button
+            className="study-primary"
+            disabled={!earnedMinutes(clock, clock.spent)}
+            onClick={() => finish(true)}
+          >
+            结算并{reset ? "重置" : "结束"}
+          </button>
+        </footer>
+      </dialog>
+    </div>
+  );
+}

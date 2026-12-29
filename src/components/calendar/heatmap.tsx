@@ -1,14 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
-function checkedColor(checked: boolean, level?: 1 | 2 | 3): { cls: string; style?: React.CSSProperties } {
+function checkedColor(checked: boolean, level?: number): { cls: string; style?: React.CSSProperties } {
   // 未打卡：统一灰底（没有数据的「洞」也用这个，避免点阵破洞）
   if (!checked) return { cls: "bg-white/5" };
 
@@ -24,7 +19,7 @@ function checkedColor(checked: boolean, level?: 1 | 2 | 3): { cls: string; style
 }
 
 interface HeatmapProps {
-  data: { date: string; checked: boolean }[];
+  data: { date: string; checked: boolean; level?: number; minutes?: number; tasks?: number }[];
   today: string;
   compact?: boolean;
 }
@@ -51,8 +46,22 @@ export function Heatmap({ data, today, compact = false }: HeatmapProps) {
     cells[index + offset]?.focus();
   }
   const weeks = useMemo(() => {
-    const result: { date: string; checked: boolean; dayOfWeek: number }[][] = [];
-    let currentWeek: { date: string; checked: boolean; dayOfWeek: number }[] = [];
+    const result: {
+      date: string;
+      checked: boolean;
+      level?: number;
+      minutes?: number;
+      tasks?: number;
+      dayOfWeek: number;
+    }[][] = [];
+    let currentWeek: {
+      date: string;
+      checked: boolean;
+      level?: number;
+      minutes?: number;
+      tasks?: number;
+      dayOfWeek: number;
+    }[] = [];
 
     for (const day of data) {
       const d = new Date(day.date + "T00:00:00");
@@ -88,7 +97,12 @@ export function Heatmap({ data, today, compact = false }: HeatmapProps) {
   const step = cellSize + gap;
 
   return (
-    <div ref={viewport} className="relative overflow-x-auto pb-1" role="group" aria-label="年度足迹，使用方向键查看日期">
+    <div
+      ref={viewport}
+      className="relative overflow-x-auto pb-1"
+      role="group"
+      aria-label="年度足迹，使用方向键查看日期"
+    >
       {/* 月份标签 */}
       {!compact && (
         <div className="mb-1 flex" style={{ marginLeft: 28 }}>
@@ -137,9 +151,20 @@ export function Heatmap({ data, today, compact = false }: HeatmapProps) {
                     );
                   }
 
-                  const { cls, style } = checkedColor(day.checked);
+                  const { cls, style } = checkedColor(
+                    day.checked || !!day.minutes || !!day.tasks,
+                    day.level,
+                  );
                   const isToday = day.date === today;
-                  const status = day.date > today ? "尚未到来" : day.checked ? "已来访" : "未到访";
+                  const status =
+                    day.date > today
+                      ? "尚未到来"
+                      : (day.checked ? "已来访" : "未到访") +
+                        " · " +
+                        (day.minutes ?? 0) +
+                        " 分钟 · " +
+                        (day.tasks ?? 0) +
+                        " 项任务";
                   const label = isToday ? `今天 · ${day.date}` : day.date;
                   return (
                     <Tooltip key={day.date}>
@@ -170,18 +195,9 @@ export function Heatmap({ data, today, compact = false }: HeatmapProps) {
         <div className="mt-2 flex items-center justify-end gap-1.5 text-[10px] text-muted-foreground">
           <span>少</span>
           <div className="h-3 w-3 rounded-sm bg-white/5" />
-          <div
-            className="h-3 w-3 rounded-sm"
-            style={checkedColor(true, 1).style}
-          />
-          <div
-            className="h-3 w-3 rounded-sm"
-            style={checkedColor(true, 2).style}
-          />
-          <div
-            className="h-3 w-3 rounded-sm"
-            style={checkedColor(true, 3).style}
-          />
+          <div className="h-3 w-3 rounded-sm" style={checkedColor(true, 1).style} />
+          <div className="h-3 w-3 rounded-sm" style={checkedColor(true, 2).style} />
+          <div className="h-3 w-3 rounded-sm" style={checkedColor(true, 3).style} />
           <span>多</span>
         </div>
       )}

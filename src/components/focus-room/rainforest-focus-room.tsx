@@ -1,77 +1,107 @@
 "use client";
-
 import { useEffect, useState } from "react";
-import { ArrowsOut } from "@phosphor-icons/react";
-import { PomodoroStation } from "./pomodoro-station";
-import { LocalTodoPanel } from "./local-todo-panel";
-import { LongPressExit } from "./long-press-exit";
-import { randomQuote } from "@/lib/quotes";
+import { ArrowsOut, ArrowsIn } from "@phosphor-icons/react";
+import { useScene } from "@/context/scene-context";
+import { useTodos } from "@/lib/use-todos";
+import { typing } from "@/lib/room-media";
 import { SceneSelector } from "@/components/island/scene-selector";
 import { AmbientSound } from "@/components/dashboard/ambient-sound";
-import { useScene, useSceneCopy } from "@/context/scene-context";
+import { FocusTimer } from "./focus-timer";
+import { LocalTodoPanel } from "./local-todo-panel";
+import { Launchpad } from "./pomodoro-station";
+import type { Item } from "@/lib/study-clock";
 
-export function RainforestFocusRoom({ userId }: { userId: string }) {
+export function RainforestFocusRoom({ userId, plans }: { userId: string; plans: Item[] }) {
   const [immersive, setImmersive] = useState(false);
-  const { scene } = useScene();
-  const { roomTitle, roomSlogan } = useSceneCopy();
-  const [quote, setQuote] = useState(() => randomQuote(scene));
-
-  // 挂到 body 上复用 .rainforest-immersive 规则：隐藏顶部导航 / 悬浮球 / 环境音，并锁定滚动
+  const { copy } = useScene();
+  const list = useTodos();
   useEffect(() => {
-    if (immersive) document.body.classList.add("rainforest-immersive");
-    else document.body.classList.remove("rainforest-immersive");
-    return () => document.body.classList.remove("rainforest-immersive");
-  }, [immersive]);
-
-  function enterImmersive() {
-    setQuote(randomQuote(scene));
-    // 沉浸覆盖层是透明的，进入前先让当前输入框失焦，避免页面光标的闪烁透过覆盖层显示
-    if (typeof document !== "undefined") {
-      (document.activeElement as HTMLElement | null)?.blur?.();
+    document.body.classList.toggle("rainforest-immersive", immersive);
+    function onKey(e: KeyboardEvent) {
+      if (
+        e.defaultPrevented ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        e.repeat ||
+        document.querySelector("dialog[open],[role=dialog]")
+      )
+        return;
+      if (e.key === "Escape") setImmersive(false);
+      else if (e.key.toLowerCase() === "f" && !typing(e.target)) setImmersive((v) => !v);
     }
-    setImmersive(true);
-  }
-
-  if (immersive) {
-    return (
-      <div className="fixed inset-0 z-[60] flex bg-black/20 select-none flex-col items-center justify-center px-6">
-        <div className="absolute right-5 top-5"><AmbientSound /></div>
-        <PomodoroStation userId={userId} immersive />
-        <p className="mt-10 max-w-md cursor-default text-center text-sm font-light leading-relaxed tracking-wide text-white/80">
-          「{quote}」
-        </p>
-        <LongPressExit onExit={() => setImmersive(false)} />
-      </div>
-    );
-  }
-
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.classList.remove("rainforest-immersive");
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [immersive]);
   return (
-    <div className="flex flex-1 flex-col px-4 pt-24 pb-8 sm:px-8">
-      {/* 标题 */}
-      <header className="relative mb-8 flex shrink-0 items-start justify-between gap-3">
-        <div>
+    <div
+      className={
+        immersive
+          ? "fixed inset-0 z-[60] flex flex-col justify-center overflow-auto bg-black/25"
+          : "flex flex-1 flex-col px-4 pt-24 pb-8 sm:px-8"
+      }
+    >
+      <header
+        className={
+          immersive
+            ? "absolute inset-x-5 top-5 z-10 flex items-center justify-between"
+            : "relative mb-6 flex items-start justify-between gap-2"
+        }
+      >
+        <div hidden={immersive}>
           <SceneSelector />
-          <h1 className="season-type mt-4 text-3xl tracking-wide drop-shadow-md md:text-4xl">{roomTitle}</h1>
-          <p className="mt-3 text-sm text-white/85 [text-shadow:0_1px_6px_#090e18]">{roomSlogan}</p>
+          <h1 className="season-type mt-4 text-3xl tracking-wide drop-shadow-md md:text-4xl">
+            {copy.roomTitle}
+          </h1>
+          <p className="mt-2 text-sm text-white/85 [text-shadow:0_1px_6px_#090e18]">{copy.roomSlogan}</p>
+          <Launchpad owner={userId} />
         </div>
         <button
-          type="button"
           data-tour="focus-immersive"
-          onClick={enterImmersive}
-          className="absolute right-0 top-0 flex shrink-0 items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/30 transition hover:scale-[1.03] hover:bg-primary/90 active:scale-95"
+          className={
+            "flex shrink-0 items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-lg " +
+            (immersive ? "" : "absolute right-0 top-0")
+          }
+          onClick={(e) => {
+            e.currentTarget.blur();
+            setImmersive((v) => !v);
+          }}
         >
-          <ArrowsOut className="size-4" weight="bold" />
-          沉浸模式
+          {immersive ? (
+            <>
+              <ArrowsIn />
+              退出沉浸
+            </>
+          ) : (
+            <>
+              <ArrowsOut />
+              沉浸模式
+            </>
+          )}
         </button>
+        {immersive && <AmbientSound />}
       </header>
-
-      {/* 三栏：番茄钟 | 背景 | 待办 */}
-      <div className="flex flex-1 flex-col items-center justify-between gap-8 md:flex-row">
-        <div className="flex w-full max-w-sm shrink-0 items-center rounded-3xl bg-black/20 pt-5 backdrop-blur-sm md:w-[44%] md:max-w-[22rem]">
-          <PomodoroStation userId={userId} onStart={enterImmersive} />
+      <div
+        className={
+          immersive
+            ? "mx-auto w-full"
+            : "flex flex-1 flex-col items-center justify-between gap-7 md:flex-row"
+        }
+      >
+        <div
+          className={
+            immersive
+              ? ""
+              : "w-full max-w-sm rounded-3xl border border-white/15 bg-black/30 shadow-xl backdrop-blur-md md:w-[46%] md:max-w-[22rem]"
+          }
+        >
+          <FocusTimer userId={userId} plans={plans} todos={list.todos} immersive={immersive} />
         </div>
-        <div className="w-full max-w-sm shrink-0 md:w-[36%] md:max-w-[20rem]">
-          <LocalTodoPanel />
+        <div hidden={immersive} className="w-full max-w-sm shrink-0 md:w-[36%] md:max-w-[20rem]">
+          <LocalTodoPanel list={list} />
         </div>
       </div>
     </div>

@@ -1342,3 +1342,51 @@ html:has(.season-hero) .bg-video-overlay {
   [data-scene="winter"] .season-view { background-position: 85% center; }
 }
 [data-motion="off"] .season-view { animation: none; }
+
+.study-dialog {
+  margin: auto;
+  width: min(24rem, 92vw);
+  max-height: 86dvh;
+  overflow: auto;
+  background: #17232a;
+  color: #f4faf8;
+  border: 1px solid #ffffff26;
+  padding: 1.4rem;
+  border-radius: 1.4rem;
+  box-shadow: 0 24px 90px #0006;
+  font-size: 0.875rem;
+  color-scheme: dark;
+}
+.study-dialog::backdrop {
+  background: #06101480;
+  backdrop-filter: blur(6px);
+}
+.study-dialog input:not([type="checkbox"]),
+.study-dialog select,
+.study-dialog textarea {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid #ffffff24;
+  border-radius: 0.6rem;
+  background: #101b21;
+  margin: 0.25rem 0 0.7rem;
+}
+.study-dialog footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.study-dialog button:disabled {
+  opacity: 0.45;
+}
+.study-primary {
+  background: var(--season-accent);
+  color: var(--season-ink);
+  font-weight: 600;
+  border-radius: 1rem;
+  padding: 0.55rem 1rem;
+}

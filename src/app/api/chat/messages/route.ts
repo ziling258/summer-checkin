@@ -1,14 +1,18 @@
+import { isRoom } from "@/lib/study-rooms";
 import { NextResponse } from "next/server";
 import { getAuthUser } from "@/lib/auth-utils";
 import { prisma } from "@/lib/prisma";
 
-// GET /api/chat/messages — 最近 100 条聊天记录（单房间全局流）
-export async function GET() {
+// GET /api/chat/messages — 最近 100 条聊天记录（按主题隔离）
+export async function GET(request: Request) {
   try {
     const user = await getAuthUser();
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+    const room = new URL(request.url).searchParams.get("room") ?? "大厅";
+    if (!isRoom(room)) return new Response(null, { status: 400 });
     const messages = await prisma.chatMessage.findMany({
+      where: { room },
       orderBy: { createdAt: "desc" },
       take: 100,
       include: {
@@ -25,9 +29,7 @@ export async function GET() {
       aiRole: m.aiRole,
       content: m.content,
       createdAt: m.createdAt.toISOString(),
-      user: m.user
-        ? { name: m.user.name, image: m.user.image }
-        : null,
+      user: m.user ? { name: m.user.name, image: m.user.image } : null,
       replyTo: m.replyTo
         ? {
             id: m.replyTo.id,

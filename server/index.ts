@@ -1,3 +1,4 @@
+import { isRoom } from "../src/lib/study-rooms";
 // ============================================================
 // WebSocket sidecar 入口（方案 B：独立进程，监听 3001）
 // 职责：实时聊天（单房间全局流）+ @AI 流式回复
@@ -10,7 +11,15 @@ import { WebSocketServer, WebSocket } from "ws";
 import { config } from "./config";
 import { authenticate, type AuthUser } from "./auth";
 import { prisma } from "./db";
-import { addConnection, removeConnection, broadcast, allConnections, type Connection } from "./room";
+import {
+  addConnection,
+  removeConnection,
+  refreshPresence,
+  startTogether,
+  broadcast,
+  allConnections,
+  type Connection,
+} from "./room";
 import { toDTO, type AiRole, type ClientMessage, type ReplyToDTO } from "./protocol";
 import { handleAI } from "./ai";
 
@@ -50,6 +59,8 @@ server.on("upgrade", (req, socket, head) => {
 function setupConnection(ws: WebSocket, user: NonNullable<AuthUser>) {
   const conn: Connection = {
     ws,
+    room: "大厅",
+    focusing: false,
     userId: user.id,
     userName: user.name ?? "匿名",
     image: user.image ?? null,
@@ -60,13 +71,13 @@ function setupConnection(ws: WebSocket, user: NonNullable<AuthUser>) {
   };
   addConnection(conn);
   // 通知所有在线连接：在线人数变化
-  broadcast({ type: "presence", online: allConnections().size });
+  refreshPresence(conn.room);
 
   ws.send(
     JSON.stringify({
       type: "ready",
       user: { id: user.id, name: user.name, image: user.image ?? null },
-    })
+    }),
   );
 
   ws.on("pong", () => {
@@ -79,7 +90,7 @@ function setupConnection(ws: WebSocket, user: NonNullable<AuthUser>) {
 
   ws.on("close", () => {
     removeConnection(conn);
-    broadcast({ type: "presence", online: allConnections().size });
+    refreshPresence(conn.room);
   });
 
   ws.on("error", () => {
@@ -97,7 +108,28 @@ async function handleRawMessage(conn: Connection, data: WebSocket.RawData) {
     return;
   }
 
+  if (!msg || typeof msg !== "object") return;
   switch (msg.type) {
+    case "join": {
+      if (!isRoom(msg.room) || !checkRateLimit(conn)) return;
+      const old = conn.room;
+      conn.room = msg.room;
+      if (old !== conn.room) refreshPresence(old);
+      refreshPresence(conn.room);
+      break;
+    }
+    case "focus":
+      if (typeof msg.active === "boolean" && msg.active !== conn.focusing && checkRateLimit(conn)) {
+        conn.focusing = msg.active;
+        refreshPresence(conn.room);
+      }
+      break;
+    case "together":
+      if (checkRateLimit(conn)) {
+        startTogether(conn.room);
+        refreshPresence(conn.room);
+      }
+      break;
     case "ping":
       conn.ws.send(JSON.stringify({ type: "pong" }));
       break;
@@ -109,7 +141,17 @@ async function handleRawMessage(conn: Connection, data: WebSocket.RawData) {
   }
 }
 
-async function handleUserMessage(conn: Connection, msg: { clientId: string; content: string; replyToId?: string | null }) {
+async function handleUserMessage(
+  conn: Connection,
+  msg: { clientId: string; content: string; replyToId?: string | null },
+) {
+  const room = conn.room;
+  if (
+    typeof msg.content !== "string" ||
+    typeof msg.clientId !== "string" ||
+    (msg.replyToId != null && typeof msg.replyToId !== "string")
+  )
+    return;
   const content = msg.content.trim();
   if (!content) return;
   if (content.length > config.maxMessageLength) {
@@ -131,7 +173,7 @@ async function handleUserMessage(conn: Connection, msg: { clientId: string; cont
   let replyTo: ReplyToDTO | null = null;
   if (msg.replyToId) {
     const target = await prisma.chatMessage.findUnique({
-      where: { id: msg.replyToId },
+      where: { id: msg.replyToId, room },
       include: { user: { select: { name: true } } },
     });
     if (!target) {
@@ -147,7 +189,7 @@ async function handleUserMessage(conn: Connection, msg: { clientId: string; cont
   }
 
   const saved = await prisma.chatMessage.create({
-    data: { userId: conn.userId, role: "user", content, replyToId: msg.replyToId ?? null },
+    data: { room, userId: conn.userId, role: "user", content, replyToId: msg.replyToId ?? null },
   });
   // 用数据库里的最新昵称/头像（用户可能中途换了头像，conn 里是连接时的旧值）
   const sender = await prisma.user.findUnique({
@@ -160,14 +202,14 @@ async function handleUserMessage(conn: Connection, msg: { clientId: string; cont
   conn.image = image;
 
   console.log(
-    `[ws][消息] ${new Date().toLocaleTimeString("zh-CN", { hour12: false })} ${userName}: ${content.length > 100 ? content.slice(0, 100) + "…" : content}${replyTo ? " (引用回复)" : ""}`
+    `[ws][消息] ${new Date().toLocaleTimeString("zh-CN", { hour12: false })} ${userName}: ${content.length > 100 ? content.slice(0, 100) + "…" : content}${replyTo ? " (引用回复)" : ""}`,
   );
 
-  broadcast({ type: "message", message: toDTO(saved, userName, image, replyTo) });
+  broadcast({ type: "message", message: toDTO(saved, userName, image, replyTo) }, room);
 
   // @AI 触发（传 userId，聊天室按用户记账 + 每日限额）；一条消息可同时 @温柔宝 + @嘴欠宝，各自流式
   for (const ai of extractAIPrompts(content)) {
-    void handleAI(ai.prompt, conn.userId ?? undefined, ai.aiRole, replyTo, userName);
+    void handleAI(ai.prompt, conn.userId ?? undefined, ai.aiRole, replyTo, userName, room);
   }
 }
 
@@ -193,15 +235,16 @@ function extractAIPrompts(content: string): { prompt: string; aiRole: AiRole }[]
   while ((m = re.exec(content)) !== null) {
     const aiRole: AiRole = m[0].toLowerCase().includes("温柔") ? "gentle" : "snarky";
     // 优先取提及之后的文字作为提问
-    const after = content.slice(m.index + m[0].length).replace(/^\s+/, "").trim();
+    const after = content
+      .slice(m.index + m[0].length)
+      .replace(/^\s+/, "")
+      .trim();
     const prompt = after || content.slice(0, m.index).trim() || null;
     if (prompt) results.push({ prompt, aiRole });
     if (m[0].length === 0) re.lastIndex++; // 防死循环
   }
   // 同角色只触发一次（一条消息 @ 同一个人两次不重复回复）
-  return results.filter(
-    (r, i, arr) => arr.findIndex((x) => x.aiRole === r.aiRole) === i
-  );
+  return results.filter((r, i, arr) => arr.findIndex((x) => x.aiRole === r.aiRole) === i);
 }
 
 function rawDataToString(data: WebSocket.RawData): string {

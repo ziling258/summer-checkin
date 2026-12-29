@@ -1,4 +1,5 @@
 "use client";
+import {ReviewDeck} from './review-deck';
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -345,6 +346,7 @@ export function KnowledgeBase() {
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
+                  <ReviewDeck source={doc.sourceName}/>
                   {canViewDoc(doc.sourceType, doc.sourceName) && (
                     <Tooltip>
                       <TooltipTrigger render={

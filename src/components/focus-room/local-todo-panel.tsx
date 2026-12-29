@@ -3,13 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, ListChecks, PencilSimple, Plus, Sparkle, Trash } from "@phosphor-icons/react";
 import { motion, AnimatePresence } from "motion/react";
-import { useTodos } from "@/lib/use-todos";
+import type { useTodos } from "@/lib/use-todos";
 import type { TodoInfo } from "@/types";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 
-export function LocalTodoPanel() {
-  const { todos, loaded, addTodo, toggleTodo, removeTodo, updateTitle } = useTodos();
+export function LocalTodoPanel({ list }: { list: ReturnType<typeof useTodos> }) {
+  const { todos, loaded, addTodo, toggleTodo, removeTodo, updateTitle } = list;
   const [value, setValue] = useState("");
 
   if (!loaded) {
@@ -56,7 +56,11 @@ export function LocalTodoPanel() {
           <div className="min-w-0 leading-tight">
             <h3 className="truncate text-[13px] font-semibold text-foreground">今日待办</h3>
             <p className="mt-1 text-[10px] text-muted-foreground/65">
-              {total === 0 ? "从一件小事开始" : active.length > 0 ? `${active.length} 件等待完成` : "清单已经完成"}
+              {total === 0
+                ? "从一件小事开始"
+                : active.length > 0
+                  ? `${active.length} 件等待完成`
+                  : "清单已经完成"}
             </p>
           </div>
         </div>
@@ -78,7 +82,10 @@ export function LocalTodoPanel() {
       {/* 快速添加 */}
       <div className="px-3 pb-2 pt-3">
         <div className="group flex h-10 items-center gap-2 rounded-lg border border-white/[0.08] bg-black/[0.08] px-3 transition-colors focus-within:border-primary/30 focus-within:bg-black/[0.12]">
-          <Plus className="size-3.5 shrink-0 text-muted-foreground/40 transition-colors group-focus-within:text-primary" weight="bold" />
+          <Plus
+            className="size-3.5 shrink-0 text-muted-foreground/40 transition-colors group-focus-within:text-primary"
+            weight="bold"
+          />
           <input
             type="text"
             value={value}
@@ -115,7 +122,9 @@ export function LocalTodoPanel() {
                 <Sparkle className="size-5" weight="duotone" />
               </div>
               <p className="mt-3 text-xs font-medium text-foreground/65">留一点空间给今天</p>
-              <p className="mt-1 text-[10px] leading-5 text-muted-foreground/40">写下一件事，然后专心完成它</p>
+              <p className="mt-1 text-[10px] leading-5 text-muted-foreground/40">
+                写下一件事，然后专心完成它
+              </p>
             </motion.div>
           )}
 

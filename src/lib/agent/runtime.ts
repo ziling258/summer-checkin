@@ -141,13 +141,7 @@ export async function observe(userId: string): Promise<LearningContext> {
   const todayStart = startOfLocalDay(now);
 
   // 并行收集所有数据
-  const [
-    allCheckins,
-    activePlans,
-    pendingTasks,
-    goalMemories,
-    todayFocusRecords,
-  ] = await Promise.all([
+  const [allCheckins, activePlans, pendingTasks, goalMemories, todayFocusRecords] = await Promise.all([
     // 全部打卡
     prisma.checkin.findMany({
       where: { userId, checkinDate: { lte: endOfDay(now) } },
@@ -177,7 +171,7 @@ export async function observe(userId: string): Promise<LearningContext> {
     }),
     // 今日专注记录（番茄钟）
     prisma.studyRecord.findMany({
-      where: { userId, date: { gte: todayStart } },
+      where: { userId, date: { gte: todayStart, lte: now }, checkinId: { startsWith: "focus-" } },
       select: { totalMinutes: true },
     }),
   ]);

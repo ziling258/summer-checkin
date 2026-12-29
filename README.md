@@ -16,7 +16,7 @@
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?style=for-the-badge&logo=next.js&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
-![Prisma](https://img.shields.io/badge/Prisma-5-2D3748?style=for-the-badge&logo=prisma&logoColor=white)
+![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?style=for-the-badge&logo=prisma&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
 ![Tailwind](https://img.shields.io/badge/Tailwind%20CSS-v4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
 
@@ -36,9 +36,11 @@
 
 ## ✨ 功能亮点
 
+[四季自习室使用与升级说明](docs/自习室升级.md) · 多轨混音、任务计时、连签领卡、主题共学及数据导出
+
 | 亮点 | 说明 |
 |---|---|
-| 🏝️ **学习小岛打卡** | 每日打卡签到，3D 学习岛屿随累计时长成长，连续天数 + 年度热力图实时更新 |
+| 🏝️ **学习小岛打卡** | 每连续实签 7 天可领取 1 张补签卡，累计专注解锁岛屿装饰，热力图按学习强度着色 |
 | 🤖 **AI 原生智能体** | 分析学习数据生成个性化计划、文档自动拆任务、长期记忆、每周学习报告 |
 | 🔑 **用户自带 API** | 每个用户填自己的 OpenAI 兼容端点（Key 加密入库），部署方不承担任何 AI 费用 |
 | 📚 **知识库 RAG** | 上传 md / pdf / docx / txt，向量检索后基于你的文档回答 |
