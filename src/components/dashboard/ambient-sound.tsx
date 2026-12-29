@@ -1,258 +1,198 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useScene, type SceneType } from "@/context/scene-context";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { MusicNotes, Waves, SpeakerSimpleSlash, SpeakerSimpleHigh, Play, Pause, Wind } from "@phosphor-icons/react";
+import { useScene } from "@/context/scene-context";
 
-/** 场景 → 对应环境音资源；没有专属音频的场景返回 null，播放时静默 */
-const SCENE_AUDIO_SRC: Record<SceneType, string | null> = {
-  rain: "/rain.mp3",
-  snow: "/snow.wav",
-  cloud: "/rain.mp3", // 暖云暂未配音频，保持静默
-};
+type Volume = { air: number; music: number };
+const defaults: Volume = { air: 18, music: 12 };
+const volumeKey = "summer-checkin:volume";
+type Playback = "off" | "loading" | "playing" | "error";
 
-/** 默认音量。audio 实例创建与初始 state 必须用同一个值，避免首帧音量不一致 */
-const DEFAULT_VOLUME = 0.3;
-
-function SpeakerIcon() {  return (
-    <svg className="h-4 w-4" viewBox="0 0 256 256" fill="currentColor">
-      <path d="M155.51 24.81a8 8 0 0 0-8.42.88L77.25 80H32a16 16 0 0 0-16 16v64a16 16 0 0 0 16 16h45.25l69.84 54.31A8 8 0 0 0 160 224V32a8 8 0 0 0-4.49-7.19ZM144 207.64l-57.09-44.4A8 8 0 0 0 82 160H32V96h50a8 8 0 0 0 4.91-1.76L144 48.36ZM211.19 76.7a8 8 0 1 0-10.38 12.18A67.46 67.46 0 0 1 212 144a67.46 67.46 0 0 1-11.19 55.12 8 8 0 1 0 10.38 12.18A83.45 83.45 0 0 0 228 144a83.45 83.45 0 0 0-16.81-67.3Z" />
-    </svg>
-  );
+function readVolume(): Volume {
+  try {
+    const saved = JSON.parse(localStorage.getItem(volumeKey) || "{}");
+    const valid = (value: number) => Number.isInteger(value) && value >= 0 && value <= 100;
+    if (valid(saved.air) && valid(saved.music)) return { air: saved.air, music: saved.music };
+  } catch { /* 本地偏好不可用时，使用低音量 */ }
+  return defaults;
 }
 
-function LowIcon() {
-  return (
-    <svg className="h-4 w-4" viewBox="0 0 256 256" fill="currentColor">
-      <path d="M155.51 24.81a8 8 0 0 0-8.42.88L77.25 80H32a16 16 0 0 0-16 16v64a16 16 0 0 0 16 16h45.25l69.84 54.31A8 8 0 0 0 160 224V32a8 8 0 0 0-4.49-7.19ZM144 207.64l-57.09-44.4A8 8 0 0 0 82 160H32V96h50a8 8 0 0 0 4.91-1.76L144 48.36Z" />
-    </svg>
-  );
-}
+const Sound = createContext<{
+  status: Playback;
+  volume: Volume;
+  toggle: () => void;
+  change: (key: keyof Volume, value: number) => void;
+} | null>(null);
 
-/**
- * 尝试自动播放音频；被浏览器拦截时，在首次用户交互后恢复一次。
- * cleanup 调用方负责解绑。
- */
-function playWithUserGestureFallback(audio: HTMLAudioElement) {
-  const resume = () => {
-    audio.play().catch(() => { });
-    document.removeEventListener("click", resume);
-    document.removeEventListener("keydown", resume);
-  };
-  audio.play().catch(() => {
-    document.addEventListener("click", resume);
-    document.addEventListener("keydown", resume);
-  });
-  return () => {
-    document.removeEventListener("click", resume);
-    document.removeEventListener("keydown", resume);
-  };
-}
-
-export function AmbientSound() {
+// 多处控制面板共享一次播放。只有用户主动打开声音时才建立音频上下文和下载音轨。
+export function SoundProvider({ children }: { children: ReactNode }) {
   const { scene } = useScene();
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const [volume, setVolume] = useState(DEFAULT_VOLUME);
-  const [open, setOpen] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const cleanupFallbackRef = useRef<(() => void) | null>(null);
-  // 记录「离开页面前是否在播放」，回到页面时据此决定是否恢复
-  const wasPlayingRef = useRef(false);
+  const [volume, setVolume] = useState(readVolume);
+  const [status, setStatus] = useState<Playback>("off");
+  const enabled = status === "loading" || status === "playing";
+  const context = useRef<AudioContext | null>(null);
+  const gains = useRef<Partial<Record<keyof Volume, GainNode>>>({});
+  const levels = useRef(volume);
 
-  // 1) 创建音频实例（仅一次）
+  function change(key: keyof Volume, value: number) {
+    const next = { ...volume, [key]: value };
+    setVolume(next);
+    try { localStorage.setItem(volumeKey, JSON.stringify(next)); } catch { /* 本次有效 */ }
+  }
+
+  function toggle() {
+    if (enabled) { setStatus("off"); return; }
+    try {
+      const ctx = context.current ??= new AudioContext();
+      void ctx.resume().catch(() => setStatus("error"));
+      setStatus("loading");
+    } catch { setStatus("error"); }
+  }
+
   useEffect(() => {
-    const audio = new Audio();
-    audio.loop = true;
-    audio.volume = DEFAULT_VOLUME;
-    audio.preload = "auto";
-    audioRef.current = audio;
-    return () => {
-      cleanupFallbackRef.current?.();
-      audio.pause();
-      audio.src = "";
-      audioRef.current = null;
+    levels.current = volume;
+    for (const key of ["air", "music"] as const) {
+      const node = gains.current[key];
+      if (node) node.gain.setTargetAtTime(volume[key] / 100, node.context.currentTime, .065);
+    }
+  }, [volume]);
+
+  useEffect(() => {
+    const ctx = context.current;
+    if (!ctx) return;
+    if (!enabled) {
+      // 淡出后释放混音线程，短时间内重新开启则取消挂起。
+      const timer = window.setTimeout(() => { void ctx.suspend(); }, 380);
+      return () => window.clearTimeout(timer);
+    }
+    const controller = new AbortController();
+    const tracks: AudioBufferSourceNode[] = [];
+    const master = ctx.createGain();
+    master.gain.value = 0;
+    master.connect(ctx.destination);
+    const signal = controller.signal;
+    const ramp = (target: number, seconds: number) => {
+      master.gain.setTargetAtTime(target, ctx.currentTime, seconds);
     };
-  }, []);
-
-  // 2) 场景变化时切换 src，保持音量与播放连续性
-  useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    const nextSrc = SCENE_AUDIO_SRC[scene];
-
-    // 新场景没有音频：暂停并清空
-    if (!nextSrc) {
-      audio.pause();
-      cleanupFallbackRef.current?.();
-      cleanupFallbackRef.current = null;
-      if (audio.src) audio.src = "";
-      return;
+    async function load(key: keyof Volume) {
+      const response = await fetch(`/seasons/${scene}${key === "air" ? "-air" : ""}.mp3`, { signal });
+      if (!response.ok) throw new Error("音轨加载失败");
+      const buffer = await ctx!.decodeAudioData(await response.arrayBuffer());
+      if (signal.aborted) return;
+      const source = ctx!.createBufferSource();
+      const channel = ctx!.createGain();
+      gains.current[key] = channel;
+      channel.gain.value = levels.current[key] / 100;
+      source.buffer = buffer;
+      source.loop = true;
+      source.connect(channel).connect(master);
+      tracks.push(source);
     }
+    Promise.all([load("air"), load("music")]).then(() => {
+      if (signal.aborted) return;
+      tracks.forEach((source) => source.start());
+      if (!document.hidden) ramp(1, .52);
+      setStatus("playing");
+    }).catch(() => {
+      if (!signal.aborted) setStatus("error");
+    });
 
-    const wasPlaying = !audio.paused && !audio.ended && !!audio.src;
-
-    // 同一份 src 不重复加载（防初始化或快速来回切换抖动）
-    const absoluteNext = new URL(nextSrc, window.location.origin).href;
-    if (audio.src === absoluteNext) {
-      if (wasPlaying) return;
-      cleanupFallbackRef.current?.();
-      cleanupFallbackRef.current = playWithUserGestureFallback(audio);
-      return;
-    }
-
-    audio.src = nextSrc;
-    audio.load();
-    cleanupFallbackRef.current?.();
-    cleanupFallbackRef.current = playWithUserGestureFallback(audio);
-  }, [scene]);
-
-  // 3) 离开站点（切走标签页/最小化）时暂停环境音，回到页面恢复 —— 环境音不该在用户离开时继续响
-  useEffect(() => {
-    const onVisibility = () => {
-      const audio = audioRef.current;
-      if (!audio) return;
+    function visibility() {
       if (document.hidden) {
-        // 仅在确实在播放时记录并暂停（静默场景/已暂停的不动）
-        wasPlayingRef.current = !audio.paused && !audio.ended && !!audio.src;
-        if (wasPlayingRef.current) audio.pause();
-      } else if (wasPlayingRef.current) {
-        // 回到页面：离开前在播就恢复，音量仍按用户设定（音量 0 则无声地续播，等价于没离开过）
-        wasPlayingRef.current = false;
-        audio.play().catch(() => { });
+        master.gain.cancelScheduledValues(ctx!.currentTime);
+        master.gain.value = 0;
+        void ctx!.suspend();
+      } else {
+        void ctx!.resume().then(() => {
+          if (!signal.aborted && !document.hidden) ramp(1, .48);
+        }).catch(() => { if (!signal.aborted) setStatus("error"); });
       }
-    };
-    document.addEventListener("visibilitychange", onVisibility);
+    }
+    document.addEventListener("visibilitychange", visibility);
     return () => {
-      document.removeEventListener("visibilitychange", onVisibility);
-      wasPlayingRef.current = false;
+      controller.abort();
+      document.removeEventListener("visibilitychange", visibility);
+      gains.current = {};
+      ramp(0, .055);
+      for (const track of tracks) track.stop(ctx.currentTime + .32);
+      window.setTimeout(() => master.disconnect(), 360);
     };
-  }, []);
+  }, [enabled, scene]);
 
-  // 音量变化即同步到 audio
-  function changeVolume(v: number) {
-    setVolume(v);
-    if (audioRef.current) {
-      audioRef.current.volume = v;
-    }
-  }
+  useEffect(() => () => { void context.current?.close(); }, []);
+  return <Sound.Provider value={{ status, volume, toggle, change }}>{children}</Sound.Provider>;
+}
 
-  // ── 胶囊滑块拖拽逻辑 ──
-  const trackRef = useRef<HTMLDivElement>(null);
-  const dragging = useRef(false);
-  // 用于区分「按下+不拖动」的 click 与拖拽，保证不拖拽时也不会误收起
-  const pressedPoint = useRef<{ x: number; y: number } | null>(null);
+export function AmbientSound({ showLabel = false, inNav = false }: { showLabel?: boolean; inNav?: boolean }) {
+  const sound = useContext(Sound)!;
+  const { copy, motion, toggleMotion } = useScene();
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const { status, volume, toggle, change } = sound;
+  const active = status === "playing" || status === "loading";
+  const audible = active && (volume.air > 0 || volume.music > 0);
+  const Speaker = audible ? SpeakerSimpleHigh : SpeakerSimpleSlash;
 
-  const updateFromEvent = useCallback((e: MouseEvent | React.MouseEvent) => {
-    const el = trackRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const y = e.clientY;
-    // 顶部=1，底部=0
-    const ratio = Math.max(0, Math.min(1, (rect.bottom - y) / rect.height));
-    changeVolume(ratio);
-  }, []);
-
-  function handleMouseDown(e: React.MouseEvent) {
-    dragging.current = true;
-    pressedPoint.current = { x: e.clientX, y: e.clientY };
-    updateFromEvent(e);
-    const onMove = (ev: MouseEvent) => updateFromEvent(ev);
-    const onUp = () => {
-      dragging.current = false;
-      pressedPoint.current = null;
-      document.removeEventListener("mousemove", onMove);
-      document.removeEventListener("mouseup", onUp);
-    };
-    document.addEventListener("mousemove", onMove);
-    document.addEventListener("mouseup", onUp);
-  }
-
-  function toggleOpen() {
-    // 若用户刚结束拖拽并把 mouseup 冒泡到按钮（正常不会；但留个闸门更稳）
-    if (pressedPoint.current) return;
-    setOpen((prev) => !prev);
-    if (timer.current) {
-      clearTimeout(timer.current);
-      timer.current = null;
-    }
-  }
-
-  // 点击组件外部自动收起（「点击才弹出」语义下更自然的配对交互）
   useEffect(() => {
     if (!open) return;
-    const root = document.querySelector<HTMLDivElement>(".ambient-sound-control");
-    if (!root) return;
-    const onDocClick = (e: MouseEvent) => {
-      if (dragging.current) return;
-      const target = e.target as Node | null;
-      if (target && root.contains(target)) return;
-      setOpen(false);
-    };
-    const onEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", onDocClick);
-    document.addEventListener("keydown", onEsc);
+    function outside(e: PointerEvent) {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    }
+    function escape(e: KeyboardEvent) {
+      if (e.key === "Escape") { setOpen(false); trigger.current?.focus(); }
+    }
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
     return () => {
-      document.removeEventListener("mousedown", onDocClick);
-      document.removeEventListener("keydown", onEsc);
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
     };
   }, [open]);
 
-  const isSilent = volume === 0;
-  const fillPercent = Math.round(volume * 100);
-
   return (
-    <div className="ambient-sound-control relative z-50 flex items-center">
-      {/* 一体玻璃胶囊 — 按钮 + 滑条统一风格 */}
-      <div
-        className={`ambient-sound-shell flex flex-col items-center rounded-full border backdrop-blur-xl shadow-lg transition-all duration-500 ease-out ${isSilent
-            ? "border-white/[0.1] bg-white/[0.05]"
-            : "border-primary/20 bg-primary/[0.06]"
-          } ${open ? "rounded-[28px]" : "rounded-full"}`}
-      >
-        {/* 按钮区 */}
-        <button
-          onClick={toggleOpen}
-          className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors duration-300 ${isSilent
-              ? "text-white/40 hover:text-white/70 hover:bg-white/[0.08]"
-              : "text-primary hover:bg-primary/[0.08]"
-            }`}
-          aria-label="调节音量"
-          aria-expanded={open}
-          aria-haspopup="true"
-        >
-          {isSilent ? <LowIcon /> : <SpeakerIcon />}
-        </button>
-
-        {/* 滑块区 — 点击后向下展开，无数字 */}
-        <div
-          className={`flex flex-col items-center gap-0 px-2.5 pb-4 transition-all duration-500 ease-out overflow-hidden ${open ? "max-h-48 opacity-100 pt-3" : "max-h-0 opacity-0 pt-0 pb-0"
-            }`}
-        >
-          {/* 胶囊轨道 */}
-          <div
-            ref={trackRef}
-            onMouseDown={handleMouseDown}
-            className="relative h-28 w-3.5 rounded-full bg-white/[0.08] cursor-pointer overflow-hidden"
-            role="slider"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={fillPercent}
-            aria-label="音量"
-          >
-            {/* 填充区 */}
-            <div
-              className="absolute bottom-0 left-0 right-0 rounded-full bg-gradient-to-t from-primary to-primary transition-[height] duration-75"
-              style={{ height: `${fillPercent}%` }}
-            />
-            {/* 拖拽手柄 */}
-            <div
-              className="absolute left-1/2 -translate-x-1/2 h-3.5 w-3.5 rounded-full bg-white shadow-md border border-white/25 transition-all duration-75"
-              style={{ bottom: `calc(${fillPercent}% - 7px)` }}
-            />
+    <div ref={root} className="relative z-50 shrink-0 text-white">
+      <button type="button" ref={trigger} onClick={() => setOpen(!open)} aria-expanded={open}
+        aria-label="声音与动效" title="声音与动效"
+        className={`flex h-9 items-center justify-center gap-2 rounded-full text-xs transition hover:bg-white/15 ${showLabel ? "border border-white/25 bg-black/20 px-4 backdrop-blur-md" : "w-9"}`}>
+        <Speaker weight="duotone" className={`size-[18px] ${audible ? "text-primary" : ""}`} />
+        {showLabel && <span className="hidden min-[360px]:inline">{audible ? "声音已开" : "声音与动效"}</span>}
+      </button>
+      {open && (
+        <section aria-label="四季声音设置" className={`absolute top-full mt-3 max-h-[calc(100dvh-6rem)] w-[min(18rem,calc(100vw-3rem))] space-y-5 overflow-auto rounded-2xl border border-white/15 bg-[#151921]/95 p-5 text-left text-sm shadow-xl backdrop-blur-2xl ${inNav ? "-right-24 lg:-right-36" : "right-0"}`}>
+          <div className="flex items-center justify-between">
+            <span className="font-medium tracking-widest">{copy.labelLong}</span>
+            <button type="button" onClick={toggle} className="flex items-center gap-1.5 rounded-full bg-[var(--season-accent)] px-3 py-1.5 text-xs font-medium text-[var(--season-ink)]">
+              {active ? <Pause weight="fill" /> : <Play weight="fill" />}
+              {active ? "关闭声音" : "开启声音"}
+            </button>
           </div>
-        </div>
-      </div>
+          {status === "loading" && <p role="status" className="text-xs">正在加载声音…</p>}
+          {status === "error" && <p role="alert" className="text-xs">声音加载失败，请重新开启。</p>}
+          {(["air", "music"] as const).map((key) => (
+            <label className="block" key={key}>
+              <span className="mb-1 flex items-center gap-2 text-xs">
+                {key === "air" ? <Waves /> : <MusicNotes />}
+                {key === "air" ? "环境声" : "背景音乐"}
+                <span className="text-white/60">{key === "air" ? copy.ambience : copy.music}</span>
+                <span className="ml-auto tabular-nums">{volume[key]}%</span>
+              </span>
+              <input type="range" min="0" max="100" value={volume[key]}
+                aria-label={key === "air" ? "环境声音量" : "背景音乐音量"}
+                className="block h-5 w-full cursor-pointer accent-[var(--season-accent)]"
+                onChange={(e) => change(key, Number(e.target.value))} />
+            </label>
+          ))}
+          <button type="button" role="switch" aria-checked={motion} onClick={toggleMotion}
+            className="flex w-full items-center gap-2 border-t border-white/15 pt-4 text-xs">
+            <Wind size={16} /> 背景动效
+            <span className={`ml-auto flex w-9 rounded-full p-1 ${motion ? "justify-end bg-[var(--season-accent)]" : "bg-white/20"}`}>
+              <span className={`size-3 rounded-full ${motion ? "bg-black/80" : "bg-white"}`} />
+            </span>
+          </button>
+        </section>
+      )}
     </div>
   );
 }

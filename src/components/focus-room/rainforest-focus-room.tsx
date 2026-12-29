@@ -6,6 +6,8 @@ import { PomodoroStation } from "./pomodoro-station";
 import { LocalTodoPanel } from "./local-todo-panel";
 import { LongPressExit } from "./long-press-exit";
 import { randomQuote } from "@/lib/quotes";
+import { SceneSelector } from "@/components/island/scene-selector";
+import { AmbientSound } from "@/components/dashboard/ambient-sound";
 import { useScene, useSceneCopy } from "@/context/scene-context";
 
 export function RainforestFocusRoom() {
@@ -32,9 +34,10 @@ export function RainforestFocusRoom() {
 
   if (immersive) {
     return (
-      <div className="fixed inset-0 z-[60] flex select-none flex-col items-center justify-center px-6">
+      <div className="fixed inset-0 z-[60] flex bg-black/20 select-none flex-col items-center justify-center px-6">
+        <div className="absolute right-5 top-5"><AmbientSound /></div>
         <PomodoroStation immersive />
-        <p className="mt-10 max-w-md cursor-default text-center text-sm font-light leading-relaxed tracking-wide text-primary/55">
+        <p className="mt-10 max-w-md cursor-default text-center text-sm font-light leading-relaxed tracking-wide text-white/80">
           「{quote}」
         </p>
         <LongPressExit onExit={() => setImmersive(false)} />
@@ -43,19 +46,19 @@ export function RainforestFocusRoom() {
   }
 
   return (
-    <div className="flex flex-1 flex-col px-6 pt-8">
+    <div className="flex flex-1 flex-col px-4 pt-24 pb-8 sm:px-8">
       {/* 标题 */}
-      <header className="product-header shrink-0">
+      <header className="relative mb-8 flex shrink-0 items-start justify-between gap-3">
         <div>
-          <p className="product-eyebrow">Deep focus</p>
-          <h1 className="product-title">{roomTitle}</h1>
-          <p className="product-subtitle">{roomSlogan}</p>
+          <SceneSelector />
+          <h1 className="season-type mt-4 text-3xl tracking-wide drop-shadow-md md:text-4xl">{roomTitle}</h1>
+          <p className="mt-3 text-sm text-white/85 [text-shadow:0_1px_6px_#090e18]">{roomSlogan}</p>
         </div>
         <button
           type="button"
           data-tour="focus-immersive"
           onClick={enterImmersive}
-          className="flex shrink-0 items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/30 transition hover:scale-[1.03] hover:bg-primary/90 active:scale-95"
+          className="absolute right-0 top-0 flex shrink-0 items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/30 transition hover:scale-[1.03] hover:bg-primary/90 active:scale-95"
         >
           <ArrowsOut className="size-4" weight="bold" />
           沉浸模式
@@ -63,12 +66,11 @@ export function RainforestFocusRoom() {
       </header>
 
       {/* 三栏：番茄钟 | 背景 | 待办 */}
-      <div className="flex flex-1 items-center gap-0">
-        <div className="flex w-1/4 shrink-0 items-center px-2">
+      <div className="flex flex-1 flex-col items-center justify-between gap-8 md:flex-row">
+        <div className="flex w-full max-w-sm shrink-0 items-center rounded-3xl bg-black/20 pt-5 backdrop-blur-sm md:w-[44%] md:max-w-[22rem]">
           <PomodoroStation onStart={enterImmersive} />
         </div>
-        <div className="flex-1" />
-        <div className="w-1/5 shrink-0 px-2">
+        <div className="w-full max-w-sm shrink-0 md:w-[36%] md:max-w-[20rem]">
           <LocalTodoPanel />
         </div>
       </div>

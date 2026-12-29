@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useContext, useMemo, useRef, useSyncExternalStore } from "react";
+import { createContext, useContext, useMemo, useRef } from "react";
+import { useScene, type SceneType } from "@/context/scene-context";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { ContactShadows, OrbitControls } from "@react-three/drei";
 import { MathUtils, type Group } from "three";
@@ -55,8 +56,8 @@ interface ScenePalette {
   sceneIntensity: number;
 }
 
-// ── 雨林调色板（原 PALETTE + 补 villageTop 与场景光） ──
-const PALETTE_RAIN: ScenePalette = {
+// ── 夏日调色板（原 PALETTE + 补 villageTop 与场景光） ──
+const PALETTE_SUMMER: ScenePalette = {
   treeTrunk: "#6b5a3e",
   treeCrown1: "#4d9e6a",
   treeCrown2: "#5ead78",
@@ -87,7 +88,7 @@ const PALETTE_RAIN: ScenePalette = {
 };
 
 // ── 雪景调色板（雪山 + 盖雪欧洲小镇，灰蓝 + 暖木屋） ──
-const PALETTE_SNOW: ScenePalette = {
+const PALETTE_WINTER: ScenePalette = {
   treeTrunk: "#7a6e62",
   treeCrown1: "#f4f8fb",
   treeCrown2: "#e4eaf0",
@@ -117,13 +118,13 @@ const PALETTE_SNOW: ScenePalette = {
   sceneIntensity: 1.22,
 };
 
-// ── 暖云调色板（欧洲小镇 + 云层山脉，米白 + 暖陶瓦） ──
-const PALETTE_CLOUD: ScenePalette = {
+// ── 秋日调色板 ──
+const PALETTE_AUTUMN: ScenePalette = {
   treeTrunk: "#8a7a62",
-  treeCrown1: "#faf4e4",
-  treeCrown2: "#f2e8cc",
-  treeCrown3: "#e8dcba",
-  treeCrown4: "#dcd0a6",
+  treeCrown1: "#fbb35b",
+  treeCrown2: "#da6533",
+  treeCrown3: "#bc4827",
+  treeCrown4: "#e78938",
   mountain1: "#8a9aaa",
   mountain2: "#a0aeb8",
   mountainSnow: "#fefcf4",
@@ -135,8 +136,8 @@ const PALETTE_CLOUD: ScenePalette = {
   pondFlower: "#f0dcd4",
   waterTop: "#9ab4c4",
   rockTop: "#e4dcc8",
-  mossTop: "#f0e8d2",
-  forestTop: "#d4dcb8",
+  mossTop: "#ecb767",
+  forestTop: "#c67e44",
   tileSide: "#3e3a2e",
   riverTop: "#a8c0d0",
   riverEmissive: "#2a2e34",
@@ -149,37 +150,22 @@ const PALETTE_CLOUD: ScenePalette = {
 };
 
 // ── Context：子组件（Tree / Fern / Rock / TileMesh 等）统一读 palette ──
-const PaletteContext = createContext<ScenePalette>(PALETTE_RAIN);
+const PaletteContext = createContext<ScenePalette>(PALETTE_SUMMER);
 function usePalette(): ScenePalette {
   return useContext(PaletteContext);
 }
 
-// ── DOM data-scene → palette ──
-function paletteForScene(scene: string | null | undefined): ScenePalette {
-  if (scene === "snow") return PALETTE_SNOW;
-  if (scene === "cloud") return PALETTE_CLOUD;
-  return PALETTE_RAIN;
-}
-
-/**
- * 订阅 html[data-scene]，把「当前场景」当作外部状态读取。
- *
- * 之前是 useState + useEffect 里 setPalette：挂载后必多渲染一帧，
- * 首屏还会出现「默认雨林色 → 真实场景色」的跳变。
- * useSyncExternalStore 在提交阶段取快照，首帧就是正确配色。
- */
-function subscribeScene(onChange: () => void): () => void {
-  if (typeof document === "undefined") return () => { };
-  const observer = new MutationObserver(onChange);
-  observer.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ["data-scene"],
-  });
-  return () => observer.disconnect();
-}
-
-const getSceneSnapshot = () => document.documentElement.dataset.scene ?? "rain";
-const getServerSceneSnapshot = () => "rain";
+const PALETTES: Record<SceneType, ScenePalette> = {
+  spring: {
+    ...PALETTE_SUMMER,
+    treeCrown1: "#f0b2c2", treeCrown2: "#ffcfd8", treeCrown3: "#a8cc8a", treeCrown4: "#fff0de",
+    mossTop: "#a0c57b", forestTop: "#88bc80", pondFlower: "#ffacc1",
+    villageRoof: "#c7827b", sceneSky: "#ffe5e0", sceneGround: "#43313d",
+  },
+  summer: PALETTE_SUMMER,
+  autumn: PALETTE_AUTUMN,
+  winter: PALETTE_WINTER,
+};
 
 // ── 生成所有 tile ──
 const allTilesRaw: Array<{ x: number; z: number }> = [];
@@ -453,7 +439,7 @@ function TinyHouse() {
   const roofColor = palette.villageRoof;
   const wallColor = palette.villageWall;
   return (
-    <group>
+    <group rotation={[0, (variant % 4) * Math.PI / 2, 0]}>
       {/* 屋体 — 使用场景色 */}
       <mesh castShadow position={[0, 0.1, 0]}>
         <boxGeometry args={[0.18, 0.2, 0.15]} />
@@ -723,9 +709,8 @@ export function LearningIsland({
 }: LearningIslandProps) {
   const unlockedCount = Math.min(totalTiles, INITIAL_TILES + totalCheckins * TILES_PER_CHECKIN);
 
-  // ── 场景 → PALETTE：自动跟随 html[data-scene] 切换 ──
-  const scene = useSyncExternalStore(subscribeScene, getSceneSnapshot, getServerSceneSnapshot);
-  const palette = useMemo(() => paletteForScene(scene), [scene]);
+  const { scene } = useScene();
+  const palette = PALETTES[scene];
 
   return (
     <PaletteContext.Provider value={palette}>

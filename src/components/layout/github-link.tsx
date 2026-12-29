@@ -17,7 +17,6 @@ import { cn } from "@/lib/utils";
  */
 export function GithubLink({ className = "" }: { className?: string }) {
   const mounted = useMounted();
-
   const THEME_PRIMARY = "var(--theme-primary, var(--primary))";
 
   // ── 骨架版（SSR + 首次 CSR 共享，保证两端 HTML 100% 一致） ──
@@ -25,7 +24,7 @@ export function GithubLink({ className = "" }: { className?: string }) {
     return (
       <div className={cn("gh-icon-wrap group relative", className)}>
         <a
-          href="https://github.com/gdut4140/summer-checkin"
+          href="https://github.com/ziling258/summer-checkin"
           target="_blank"
           rel="noopener noreferrer"
           aria-label="前往 GitHub 点亮 Star"
@@ -77,7 +76,7 @@ export function GithubLink({ className = "" }: { className?: string }) {
 
       {/* 圆形按钮：核心交互层 */}
       <a
-        href="https://github.com/gdut4140/summer-checkin"
+        href="https://github.com/ziling258/summer-checkin"
         target="_blank"
         rel="noopener noreferrer"
         aria-label="前往 GitHub 点亮 Star"

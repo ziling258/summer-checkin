@@ -6,6 +6,8 @@
 // 打卡次数、今日打卡、连续天数、活跃计划进度。
 // ============================================================
 
+import { endOfDay, startOfDay } from "date-fns";
+import { checkinDays, currentStreak } from "@/lib/checkin-calendar";
 import { prisma } from "@/lib/prisma";
 
 export interface StudyStatsData {
@@ -17,40 +19,22 @@ export interface StudyStatsData {
 
 export async function getStudyStatsData(userId: string): Promise<StudyStatsData> {
   const now = new Date();
-  const todayStart = new Date(now);
-  todayStart.setHours(0, 0, 0, 0);
-
-  const [allCheckins, activePlans, todayCheckins] = await Promise.all([
+  const todayStart = startOfDay(now);
+  const [allCheckins, activePlans] = await Promise.all([
     prisma.checkin.findMany({
-      where: { userId },
-      orderBy: { checkinDate: "desc" },
+      where: { userId, checkinDate: { lte: endOfDay(now) } },
+      select: { checkinDate: true },
     }),
     prisma.plan.findMany({
       where: { userId, status: "active" },
       include: { tasks: { select: { status: true } } },
     }),
-    prisma.checkin.findMany({
-      where: { userId, checkinDate: { gte: todayStart } },
-    }),
   ]);
-
-  // 连续打卡：从今天往回数（今天还没打卡不算断）
-  let streak = 0;
-  const checkDates = new Set(
-    allCheckins.map((c) => c.checkinDate.toISOString().slice(0, 10))
-  );
-  for (let i = 0; i < 365; i++) {
-    const d = new Date(todayStart);
-    d.setDate(d.getDate() - i);
-    const key = d.toISOString().slice(0, 10);
-    if (checkDates.has(key)) streak++;
-    else if (i > 0) break;
-  }
 
   return {
     totalCheckins: allCheckins.length,
-    todayCount: todayCheckins.length,
-    streak,
+    todayCount: allCheckins.filter((record) => record.checkinDate >= todayStart).length,
+    streak: currentStreak(checkinDays(allCheckins, now), now),
     activePlans: activePlans.map((plan) => {
       const total = plan.tasks.length;
       const done = plan.tasks.filter((t) => t.status === "done").length;

@@ -1,66 +1,58 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useScene, type SceneType } from "@/context/scene-context";
-import AccordionGallery, { type GalleryItem } from "@/components/studio/accordion-gallery";
-import { TreeEvergreen } from "@phosphor-icons/react/dist/ssr";
+import { CaretDown, Flower, Leaf, CloudRain, Snowflake } from "@phosphor-icons/react";
+import { useScene } from "@/context/scene-context";
+import { SEASONS, SCENE_COPY, type SceneType } from "@/lib/scene-meta";
 
-// 场景手风琴画廊（与文档工作台切换场景动画同源：/rain.webp /snow.webp /cloud.webp）
-const SCENE_GALLERY: GalleryItem[] = [
-  { image: "/rain.webp", label: "雨林", value: "rain" },
-  { image: "/snow.webp", label: "雪日", value: "snow" },
-  { image: "/cloud.webp", label: "暖云", value: "cloud" },
-];
+const icons = { spring: Flower, summer: CloudRain, autumn: Leaf, winter: Snowflake };
+export function SeasonIcon({ id }: { id: SceneType }) {
+  const Icon = icons[id];
+  return <Icon size={20} weight="duotone" aria-hidden="true" />;
+}
 
 export function SceneSelector() {
-  const { scene, setScene } = useScene();
+  const { scene, copy, setScene } = useScene();
   const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  // 点击弹层外部自动关闭
+  const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
-    function onDocClick(e: MouseEvent) {
-      if (!containerRef.current?.contains(e.target as Node)) setOpen(false);
+    function outside(e: PointerEvent) {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
     }
-    document.addEventListener("mousedown", onDocClick);
-    return () => document.removeEventListener("mousedown", onDocClick);
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
   }, [open]);
 
-  const activeIndex = SCENE_GALLERY.findIndex((s) => s.value === scene);
-
   return (
-    <div ref={containerRef} className="relative inline-block" data-tour="scene-selector">
-      {/* 场景切换按钮：样式与"沉浸模式"按钮一致，跟随主题色 */}
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="flex shrink-0 mt-10 items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/30 transition hover:scale-[1.03] hover:bg-primary/90 active:scale-95"
-        aria-label="切换学习场景"
-      >
-        <TreeEvergreen className="size-4" weight="bold" />
-        场景切换
+    <div ref={root} className="relative z-30 inline-block" data-tour="scene-selector"
+      onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
+      <button type="button" aria-label={`切换季节，当前为${copy.labelLong}`} aria-expanded={open}
+        onClick={() => setOpen(!open)} className="flex items-center gap-1.5 rounded-full border border-white/20 bg-black/25 px-3 py-2 text-xs whitespace-nowrap text-white backdrop-blur-md">
+        <SeasonIcon id={scene} /><span className="hidden sm:inline">{copy.labelLong}</span><span className="sm:hidden">{copy.labelShort}</span><CaretDown />
       </button>
-
-      {/* 弹出：文档同款手风琴场景切换动画 */}
       {open && (
-        <div className="absolute left-0 top-full z-50 mt-2 w-[400px] max-w-[calc(100vw-2rem)] rounded-xl border border-foreground/12 bg-background/95 p-2.5 shadow-2xl backdrop-blur-xl">
-          <AccordionGallery
-            items={SCENE_GALLERY}
-            activeIndex={activeIndex}
-            trigger="hover"
-            height={150}
-            expandRatio={0.5}
-            gap={6}
-            radius={10}
-            tilt={5}
-            onSelect={(_i, item) => {
-              if (item.value) setScene(item.value as SceneType);
-              setOpen(false);
-            }}
-          />
+        <div className="absolute left-0 top-full mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-white/10 bg-background/95 p-3 shadow-xl">
+          <SeasonGrid scene={scene} onSelect={(id) => { setScene(id); setOpen(false); }} />
         </div>
       )}
+    </div>
+  );
+}
+
+export function SeasonGrid({ scene, onSelect }: {
+  scene?: string;
+  onSelect: (id: SceneType) => void;
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      {SEASONS.map((id) => (
+        <button type="button" key={id} aria-label={SCENE_COPY[id].labelLong} aria-pressed={scene === id} onClick={() => onSelect(id)}
+          className={`flex h-20 items-end rounded-xl bg-cover bg-center p-3 text-sm text-white ${scene === id ? "ring-2 ring-primary" : ""}`}
+          style={{ backgroundImage: `linear-gradient(transparent, #06080ca8), url("${SCENE_COPY[id].thumb}")` }}>
+          {SCENE_COPY[id].labelLong}
+        </button>
+      ))}
     </div>
   );
 }

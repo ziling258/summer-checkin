@@ -81,7 +81,7 @@ export const TOUR_SEGMENTS: Record<string, TourStepConfig[]> = {
     {
       title: "场景切换",
       description:
-        "雨林 · 雪景 · 暖云。选一个合眼缘的学习氛围，整个界面的主题色会跟着一起变。",
+        "选择春、夏、秋、冬，切换小岛和自习室的风景。点声音按钮，单独调节环境声和音乐。",
       selector: '[data-tour="scene-selector"]',
       side: "right",
     },

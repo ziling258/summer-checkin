@@ -24,6 +24,8 @@
 // ④ 不依赖数据库迁移 — 使用已有 AgentRun/AgentStep/AgentApproval 模型
 // ============================================================
 
+import { endOfDay } from "date-fns";
+import { checkinDays, currentStreak } from "@/lib/checkin-calendar";
 import { prisma } from "@/lib/prisma";
 import { completionsWithFallback } from "@/lib/model-pool";
 import { AGENT_COACH_PROMPT } from "./prompts";
@@ -148,7 +150,8 @@ export async function observe(userId: string): Promise<LearningContext> {
   ] = await Promise.all([
     // 全部打卡
     prisma.checkin.findMany({
-      where: { userId },
+      where: { userId, checkinDate: { lte: endOfDay(now) } },
+      select: { checkinDate: true },
       orderBy: { checkinDate: "desc" },
     }),
     // 活跃计划（含任务统计）
@@ -180,21 +183,8 @@ export async function observe(userId: string): Promise<LearningContext> {
   ]);
 
   // ---- 统计（打卡仅为小岛计数：不含时长/科目/心情） ----
-  // 连续打卡
-  // 日期键必须用本地时区（formatLocalDate），不能用 toISOString()：
-  // 后者是 UTC，在 Asia/Shanghai 下 00:00–07:59 的打卡会被算成前一天，连续打卡会凭空断掉。
-  const checkDates = new Set(
-    allCheckins.map((c) => formatLocalDate(c.checkinDate))
-  );
-  let streak = 0;
-  const today = startOfLocalDay();
-  for (let i = 0; i < 365; i++) {
-    const d = new Date(today);
-    d.setDate(d.getDate() - i);
-    if (checkDates.has(formatLocalDate(d))) {
-      streak++;
-    } else if (i > 0) break;
-  }
+  const days = checkinDays(allCheckins, now);
+  const streak = currentStreak(days, now);
 
   // ---- 计划进度（任务完成度） ----
   const plans = activePlans.map((plan) => {
@@ -216,10 +206,8 @@ export async function observe(userId: string): Promise<LearningContext> {
     };
   });
 
-  // ---- 近期打卡（最近 7 次，仅日期） ----
-  const recentCheckins = allCheckins.slice(0, 7).map((c) => ({
-    date: formatLocalDate(c.checkinDate),
-  }));
+  // 查询结果已按时间倒序，去重后保留最近七个打卡日。
+  const recentCheckins = [...days].slice(0, 7).map((date) => ({ date }));
 
   // ---- 今日专注（番茄钟，来自 StudyRecord） ----
   const todayFocusMinutes = Math.round(

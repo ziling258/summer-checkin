@@ -1,4 +1,5 @@
 import { requireAuth } from "@/lib/auth-utils";
+import { checkinDays, currentStreak, dayKey } from "@/lib/checkin-calendar";
 import { prisma } from "@/lib/prisma";
 import { startOfDay, endOfDay, format, subDays } from "date-fns";
 import { CalendarCheck, ChartLineUp, Star, Lightning, CheckCircle } from "@phosphor-icons/react/dist/ssr";
@@ -72,21 +73,13 @@ export default async function ProfilePage() {
     where: { userId: user.id },
     select: { checkinDate: true },
   });
-  const allActiveDates = new Set<string>();
-  for (const c of checkins) {
-    allActiveDates.add(format(c.checkinDate, "yyyy-MM-dd"));
-  }
+  const allActiveDates = checkinDays(checkins, now);
   for (const plan of plans) {
-    for (const t of plan.tasks) {
-      if (t.status === "done" && t.completedAt) allActiveDates.add(format(t.completedAt, "yyyy-MM-dd"));
+    for (const task of plan.tasks) {
+      if (task.status === "done" && task.completedAt) allActiveDates.add(dayKey(task.completedAt));
     }
   }
-  let streakDays = 0;
-  const sortedDates = [...allActiveDates].sort().reverse();
-  for (let i = 0; i < sortedDates.length; i++) {
-    if (sortedDates[i] === format(new Date(now.getTime() - i * 86400000), "yyyy-MM-dd")) streakDays++;
-    else break;
-  }
+  const streakDays = currentStreak(allActiveDates, now);
 
   const overview = [
     { label: "加入天数", value: String(joinDays), unit: "天", icon: CalendarCheck },

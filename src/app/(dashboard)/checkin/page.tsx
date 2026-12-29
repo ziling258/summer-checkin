@@ -1,6 +1,7 @@
 import { requireAuth } from "@/lib/auth-utils";
 import { prisma } from "@/lib/prisma";
-import { startOfDay, endOfDay, subDays, startOfYear, endOfYear, format, eachDayOfInterval } from "date-fns";
+import { endOfDay } from "date-fns";
+import { checkinDays, islandCalendar } from "@/lib/checkin-calendar";
 import LearningIsland from "@/components/landing/learning-island-dynamic";
 import { Heatmap } from "@/components/calendar/heatmap";
 import { CheckinButton } from "./checkin-button";
@@ -13,78 +14,19 @@ const TILES_PER_CHECKIN = 5;
 export default async function CheckinPage() {
   const user = await requireAuth();
   const now = new Date();
-  const todayStart = startOfDay(now);
-  const todayEnd = endOfDay(now);
-
-  // 今日是否已签到
-  const todayCheckin = await prisma.checkin.findFirst({
-    where: {
-      userId: user.id,
-      checkinDate: { gte: todayStart, lte: todayEnd },
-    },
+  // 一次取回所需字段，连续天数再长也无需逐日查询。
+  const records = await prisma.checkin.findMany({
+    where: { userId: user.id, checkinDate: { lte: endOfDay(now) } },
+    select: { checkinDate: true, hours: true },
   });
+  const days = checkinDays(records, now);
+  const { today, todayCheckin, streak, weeklyDays, exploredDays, longestStreak, heatmapData } =
+    islandCalendar(days, now);
 
-  // ── 日历热力图数据 ──
-  // 一次取回全年打卡日，streak 与热力图共用，避免逐日查询
-  const yearStart = startOfYear(now);
-  const yearEnd = endOfYear(now);
-  const yearCheckins = await prisma.checkin.findMany({
-    where: { userId: user.id, checkinDate: { gte: yearStart, lte: yearEnd } },
-    select: { checkinDate: true },
-    orderBy: { checkinDate: "asc" },
-  });
-
-  const checkedInDays = new Set(yearCheckins.map((c) => format(c.checkinDate, "yyyy-MM-dd")));
-
-  // 连续签到天数：在内存里逐日回退，最多回退一年
-  let streak = 0;
-  let checkDate = todayCheckin ? now : subDays(now, 1);
-  while (checkedInDays.has(format(checkDate, "yyyy-MM-dd"))) {
-    streak++;
-    checkDate = subDays(checkDate, 1);
-  }
-
-  // 总签到次数
-  const totalCheckins = await prisma.checkin.count({ where: { userId: user.id } });
-
-  // 总学习时长（用于岛屿展示）
-  const totalHoursAgg = await prisma.checkin.aggregate({
-    where: { userId: user.id },
-    _sum: { hours: true },
-  });
-  const userTotalHours = totalHoursAgg._sum.hours ?? 0;
-
-  // 今天新解锁的砖块数（与 learning-island 的 TILES_PER_CHECKIN 保持一致）：
-  // 岛屿按「累计打卡 × 5 块」解锁，今天签过则今天的 5 块高亮
+  // 岛龄按自然日计，保留历史任务带来的地砖与学习时长。
+  const totalCheckins = records.length;
+  const userTotalHours = records.reduce((sum, record) => sum + record.hours, 0);
   const todayCheckins = todayCheckin ? TILES_PER_CHECKIN : 0;
-
-  // 本周签到天数
-  const dayOfWeek = now.getDay();
-  const weekStart = startOfDay(subDays(now, dayOfWeek === 0 ? 6 : dayOfWeek - 1));
-  const weekCheckins = await prisma.checkin.findMany({
-    where: { userId: user.id, checkinDate: { gte: weekStart } },
-    distinct: ["checkinDate"],
-  });
-
-  // ── 日历热力图 ──
-  const allDays = eachDayOfInterval({ start: yearStart, end: yearEnd });
-  const heatmapData = allDays.map((d) => {
-    const key = format(d, "yyyy-MM-dd");
-    return { date: key, checked: checkedInDays.has(key) };
-  });
-
-  // 最长连续
-  let longestStreak = 0;
-  let currentRun = 0;
-  for (const d of allDays) {
-    const key = format(d, "yyyy-MM-dd");
-    if (checkedInDays.has(key)) {
-      currentRun++;
-      if (currentRun > longestStreak) longestStreak = currentRun;
-    } else {
-      currentRun = 0;
-    }
-  }
 
   const todayDate = now.toLocaleDateString("zh-CN", {
     month: "long", day: "numeric", weekday: "long",
@@ -106,7 +48,7 @@ export default async function CheckinPage() {
       <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-36 bg-gradient-to-b from-background/85 to-transparent" />
 
       {/* ── 顶部：标题 + 统计 ── */}
-      <div className="absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-4 px-4 pt-24 md:px-10 md:pt-24">
+      <div className="absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-1 px-4 pt-24 md:px-10 md:pt-24">
         <div className="flex flex-col gap-3">
           <div>
             <p className="product-eyebrow whitespace-nowrap">
@@ -121,10 +63,10 @@ export default async function CheckinPage() {
         <div className="surface grid grid-cols-3 overflow-hidden">
           {[
             { label: "持续来访", value: streak, unit: "天" },
-            { label: "岛龄", value: totalCheckins, unit: "天" },
-            { label: "本周足迹", value: weekCheckins.length, unit: "天" },
+            { label: "岛龄", value: days.size, unit: "天" },
+            { label: "本周足迹", value: weeklyDays, unit: "天" },
           ].map((item) => (
-            <div key={item.label} className="min-w-16 border-l border-white/8 px-2.5 py-2 text-center first:border-l-0 md:min-w-24 md:px-4 md:py-2.5">
+            <div key={item.label} className="min-w-14 border-l border-white/8 px-1.5 py-2 text-center first:border-l-0 md:min-w-24 md:px-4 md:py-2.5">
               <p className="truncate text-[9px] text-white/36 md:text-[10px]">{item.label}</p>
               <p className="text-lg font-semibold tabular-nums text-foreground md:text-xl">
                 {item.value}
@@ -143,10 +85,8 @@ export default async function CheckinPage() {
           <div className="mx-auto flex max-w-[1440px] flex-col gap-5 px-4 py-5 md:flex-row md:items-end md:gap-8 md:px-10 md:py-6">
             {/* 左侧：热力图 */}
             <div className="flex-1 overflow-hidden">
-              <FootprintHeading exploredDays={checkedInDays.size} longestStreak={longestStreak} />
-              <div className="overflow-x-auto pb-1">
-                <Heatmap data={heatmapData} compact />
-              </div>
+              <FootprintHeading exploredDays={exploredDays} longestStreak={longestStreak} />
+              <Heatmap data={heatmapData} today={today} compact />
             </div>
 
             {/* 右侧分隔 + 签到区 */}

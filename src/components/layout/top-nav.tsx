@@ -107,7 +107,7 @@ export function TopNav({ user }: TopNavProps) {
 
           {/* 右侧：通知 + 用户菜单（桌面） */}
           <div className="dashboard-nav__tools pointer-events-auto hidden items-center gap-1 rounded-full border border-white/12 bg-[var(--surface-nav-bg)] p-1.5 shadow-xl backdrop-blur-2xl lg:flex">
-            <AmbientSound />
+            <AmbientSound inNav />
             <ChatRoom />
             <NotificationBell />
             <DropdownMenu>
@@ -138,7 +138,8 @@ export function TopNav({ user }: TopNavProps) {
           </div>
 
           {/* 移动端：汉堡菜单 */}
-          <div className="pointer-events-auto lg:hidden">
+          <div className="pointer-events-auto flex items-center gap-2 lg:hidden">
+            <AmbientSound inNav />
             <Sheet open={open} onOpenChange={setOpen}>
               <SheetTrigger className="flex items-center gap-2 rounded-md border border-white/25 bg-white/10 p-1.5 pr-3 text-white">
                 <List className="h-4 w-4" />
