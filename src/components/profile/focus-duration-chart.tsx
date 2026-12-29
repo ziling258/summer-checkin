@@ -54,8 +54,8 @@ export function FocusDurationChart({
 
   return (
     <section className="product-panel overflow-hidden">
-      <div className="grid grid-cols-12 items-stretch gap-0">
-        <div className="col-span-3 flex min-w-0 flex-col justify-center px-5 py-5 md:px-6">
+      <div className="grid grid-cols-1 items-stretch gap-0 lg:grid-cols-12">
+        <div className="flex min-w-0 flex-col justify-center px-5 py-5 md:px-6 lg:col-span-3">
           <div className="flex items-center gap-2 text-primary">
             <ClockCountdown className="size-4" weight="duotone" />
             <p className="text-xs font-medium">累计专注</p>
@@ -66,7 +66,7 @@ export function FocusDurationChart({
           </p>
         </div>
 
-        <div className="col-span-5 min-w-0 border-t border-border/20 px-4 py-3 lg:border-l lg:border-t-0 lg:px-5">
+        <div className="min-w-0 border-t border-border/20 px-4 py-3 lg:col-span-5 lg:border-l lg:border-t-0 lg:px-5">
           <div className="mb-2 flex items-center justify-between gap-3">
             <div className="min-w-0">
               <span className="text-[10px] text-muted-foreground/45">最近 7 天</span>
@@ -119,7 +119,7 @@ export function FocusDurationChart({
           </div>
         </div>
 
-        <div className="col-span-4 grid grid-cols-3 border-t border-border/20 lg:border-l lg:border-t-0">
+        <div className="grid grid-cols-3 border-t border-border/20 lg:col-span-4 lg:border-l lg:border-t-0">
           <Metric label="累计" value={formatCompactDuration(totalMinutes)} fullValue={formatDuration(totalMinutes)} icon={TrendUp} />
           <Metric label="本周" value={formatCompactDuration(weekMinutes)} fullValue={formatDuration(weekMinutes)} icon={Fire} />
           <Metric label="番茄" value={`${formatCompactCount(sessionCount)}次`} fullValue={`${sessionCount} 次完整番茄`} icon={ClockCountdown} />

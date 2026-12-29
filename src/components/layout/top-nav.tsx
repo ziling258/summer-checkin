@@ -92,7 +92,7 @@ export function TopNav({ user }: TopNavProps) {
     <>
       <header className="dashboard-nav pointer-events-none sticky top-0 z-40 w-full text-white">
         <div className="dashboard-nav__inner mx-auto flex h-20 max-w-[1440px] items-center justify-between gap-4 px-4 md:px-8">
-          <Link href="/dashboard" className="pointer-events-auto flex items-center gap-2 rounded-full border border-white/12 bg-[var(--surface-nav-bg)] p-1.5 pr-3 text-xs font-semibold shadow-xl backdrop-blur-2xl lg:hidden"><span className="flex size-7 items-center justify-center rounded-full bg-primary text-primary-foreground"><Leaf className="size-3.5" weight="fill" /></span>Summer Checkin</Link>
+          <Link href="/dashboard" className="pointer-events-auto flex items-center gap-2 rounded-full border border-white/12 bg-[var(--surface-nav-bg)] p-1.5 text-xs font-semibold shadow-xl backdrop-blur-2xl sm:pr-3 lg:hidden"><span className="flex size-7 items-center justify-center rounded-full bg-primary text-primary-foreground"><Leaf className="size-3.5" weight="fill" /></span><span className="hidden sm:inline">Summer Checkin</span></Link>
           <div className="atomic-nav pointer-events-auto hidden items-center lg:flex">
             <Link href="/dashboard" className="atomic-nav__brand flex shrink-0 items-center gap-2.5">
               <span className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground"><Leaf className="size-4" weight="fill" /></span>
@@ -105,46 +105,46 @@ export function TopNav({ user }: TopNavProps) {
             </nav>
           </div>
 
-          {/* 右侧：通知 + 用户菜单（桌面） */}
-          <div className="dashboard-nav__tools pointer-events-auto hidden items-center gap-1 rounded-full border border-white/12 bg-[var(--surface-nav-bg)] p-1.5 shadow-xl backdrop-blur-2xl lg:flex">
+          {/* 右侧工具栏：单实例渲染，避免移动端/桌面端重复挂载导致双 WebSocket 与重复轮询 */}
+          <div className="dashboard-nav__tools pointer-events-auto flex items-center gap-1 rounded-full border border-white/12 bg-[var(--surface-nav-bg)] p-1.5 shadow-xl backdrop-blur-2xl">
             <AmbientSound inNav />
             <ChatRoom />
             <NotificationBell />
-            <DropdownMenu>
-              <DropdownMenuTrigger aria-label="打开用户菜单" className="flex items-center gap-2 rounded-full bg-white/7 p-1 backdrop-blur-sm transition-all hover:bg-white/12">
-                <AppAvatar image={avatarId} name={user.name ?? "U"} size="sm" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56 rounded-xl border border-white/10 bg-background/98 p-1 shadow-2xl backdrop-blur-2xl">
-                <div className="flex items-center gap-3 px-3 py-3">
-                  <AppAvatar image={avatarId} name={user.name ?? "U"} size="md" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-white truncate">{user.name ?? "用户"}</p>
-                    <p className="text-[11px] text-white/35 truncate">{user.email ?? ""}</p>
+            <div className="hidden items-center gap-1 lg:flex">
+              <DropdownMenu>
+                <DropdownMenuTrigger aria-label="打开用户菜单" className="flex items-center gap-2 rounded-full bg-white/7 p-1 backdrop-blur-sm transition-all hover:bg-white/12">
+                  <AppAvatar image={avatarId} name={user.name ?? "U"} size="sm" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56 rounded-xl border border-white/10 bg-background/98 p-1 shadow-2xl backdrop-blur-2xl">
+                  <div className="flex items-center gap-3 px-3 py-3">
+                    <AppAvatar image={avatarId} name={user.name ?? "U"} size="md" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-white truncate">{user.name ?? "用户"}</p>
+                      <p className="text-[11px] text-white/35 truncate">{user.email ?? ""}</p>
+                    </div>
                   </div>
-                </div>
-                <div className="h-px bg-white/5 mx-2" />
-                <DropdownMenuItem
-                  onClick={startTour}
-                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-4 py-2 text-sm text-white/75 transition-colors focus:bg-white/6 hover:bg-white/6 focus:text-white hover:text-white"
-                >
-                  <Question weight="fill" className="size-4 text-primary" />
-                  新手引导
-                </DropdownMenuItem>
-                <div className="h-px bg-white/5 mx-2" />
-                <LogoutButton />
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <GithubLink className="ml-1 mr-0.5" />
-          </div>
+                  <div className="h-px bg-white/5 mx-2" />
+                  <DropdownMenuItem
+                    onClick={startTour}
+                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-4 py-2 text-sm text-white/75 transition-colors focus:bg-white/6 hover:bg-white/6 focus:text-white hover:text-white"
+                  >
+                    <Question weight="fill" className="size-4 text-primary" />
+                    新手引导
+                  </DropdownMenuItem>
+                  <div className="h-px bg-white/5 mx-2" />
+                  <LogoutButton />
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <GithubLink className="ml-1 mr-0.5" />
+            </div>
 
-          {/* 移动端：汉堡菜单 */}
-          <div className="pointer-events-auto flex items-center gap-2 lg:hidden">
-            <AmbientSound inNav />
-            <Sheet open={open} onOpenChange={setOpen}>
-              <SheetTrigger className="flex items-center gap-2 rounded-md border border-white/25 bg-white/10 p-1.5 pr-3 text-white">
-                <List className="h-4 w-4" />
-                <AppAvatar image={avatarId} name={user.name ?? "U"} size="sm" />
-              </SheetTrigger>
+            {/* 移动端：汉堡菜单 */}
+            <div className="lg:hidden">
+              <Sheet open={open} onOpenChange={setOpen}>
+                <SheetTrigger className="flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 p-1 pr-2 text-white">
+                  <AppAvatar image={avatarId} name={user.name ?? "U"} size="sm" />
+                  <List className="h-4 w-4" />
+                </SheetTrigger>
               <SheetContent side="right" className="w-72 p-0">
                 <div className="flex h-16 items-center justify-between border-b border-border px-4">
                   <div className="flex items-center gap-2">
@@ -193,6 +193,7 @@ export function TopNav({ user }: TopNavProps) {
                 </div>
               </SheetContent>
             </Sheet>
+            </div>
           </div>
         </div>
       </header>

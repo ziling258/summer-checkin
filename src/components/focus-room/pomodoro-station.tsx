@@ -6,9 +6,11 @@ import { FocusTimer, type PomodoroHandle } from "./focus-timer";
 const focusPresets = [25, 45, 60];
 
 export function PomodoroStation({
+  userId,
   immersive = false,
   onStart,
 }: {
+  userId: string;
   immersive?: boolean;
   onStart?: () => void;
 }) {
@@ -20,6 +22,7 @@ export function PomodoroStation({
     return (
       <FocusTimer
         ref={timerRef}
+        userId={userId}
         focusMinutes={focusMinutes}
         breakMinutes={breakMinutes}
         onRestoreFocusMinutes={setFocusMinutes}
@@ -49,6 +52,7 @@ export function PomodoroStation({
       <div className="px-3 py-3 sm:px-8 sm:py-5">
         <FocusTimer
           ref={timerRef}
+          userId={userId}
           focusMinutes={focusMinutes}
           breakMinutes={breakMinutes}
           onRestoreFocusMinutes={setFocusMinutes}

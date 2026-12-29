@@ -17,6 +17,7 @@ export interface PomodoroHandle {
 }
 
 interface FocusTimerProps {
+  userId: string;
   focusMinutes?: number;
   breakMinutes?: number;
   onRestoreFocusMinutes?: (minutes: number) => void;
@@ -30,7 +31,9 @@ const CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 const SVG_SIZE = 260;
 const SVG_CENTER = SVG_SIZE / 2;
 
-const STORAGE_KEY = "pomodoro-state";
+function storageKeyFor(userId: string) {
+  return `pomodoro-state:${userId}`;
+}
 
 interface TimerSnapshot {
   mode: TimerMode;
@@ -51,9 +54,9 @@ function createSessionId() {
   return `focus-${id}`;
 }
 
-function load(): TimerSnapshot | null {
+function load(storageKey: string): TimerSnapshot | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(storageKey);
     if (!raw) return null;
 
     const value: unknown = JSON.parse(raw);
@@ -90,9 +93,9 @@ function load(): TimerSnapshot | null {
   }
 }
 
-function save(s: TimerSnapshot) {
+function save(storageKey: string, s: TimerSnapshot) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+    localStorage.setItem(storageKey, JSON.stringify(s));
   } catch {}
 }
 
@@ -140,9 +143,10 @@ async function recordCompletedFocusSession(minutes: number, sessionId: string, s
 }
 
 export const FocusTimer = forwardRef<PomodoroHandle, FocusTimerProps>(function FocusTimer(
-  { focusMinutes = 25, breakMinutes = 5, onRestoreFocusMinutes, immersive = false, onStart },
+  { userId, focusMinutes = 25, breakMinutes = 5, onRestoreFocusMinutes, immersive = false, onStart },
   ref,
 ) {
+  const storageKey = storageKeyFor(userId);
   const [mode, setMode] = useState<TimerMode>("focus");
   const [round, setRound] = useState(1);
   const [completed, setCompleted] = useState(0);
@@ -168,7 +172,7 @@ export const FocusTimer = forwardRef<PomodoroHandle, FocusTimerProps>(function F
 
   // ── 持久化 ──
   function persist(running: boolean, rem: number, expiresAt: number | null) {
-    save({
+    save(storageKey, {
       mode: modeRef.current, round: roundRef.current, completed: completedRef.current,
       focusMinutes: focusMinRef.current, breakMinutes: breakMinRef.current,
       isRunning: running, remaining: rem, expiresAt,
@@ -178,7 +182,7 @@ export const FocusTimer = forwardRef<PomodoroHandle, FocusTimerProps>(function F
 
   // 浏览器存储只能在挂载后读取，保证服务端和客户端的首次渲染一致。
   useEffect(() => {
-    const snapshot = load();
+    const snapshot = load(storageKey);
     if (!snapshot) {
       setHydrated(true);
       return;
@@ -205,7 +209,7 @@ export const FocusTimer = forwardRef<PomodoroHandle, FocusTimerProps>(function F
         isRunningRef.current = true;
         setRemaining(restoredRemaining);
         setIsRunning(true);
-        save({ ...snapshot, remaining: restoredRemaining, expiresAt: deadline });
+        save(storageKey, { ...snapshot, remaining: restoredRemaining, expiresAt: deadline });
       } else {
         const nextMode: TimerMode = snapshot.mode === "focus" ? "break" : "focus";
         const nextRound = snapshot.mode === "break" ? snapshot.round + 1 : snapshot.round;
@@ -224,7 +228,7 @@ export const FocusTimer = forwardRef<PomodoroHandle, FocusTimerProps>(function F
         if (snapshot.mode === "focus") {
           void recordCompletedFocusSession(snapshot.focusMinutes, snapshot.sessionId, "restore");
         }
-        save({ ...snapshot, mode: nextMode, round: nextRound, completed: nextCompleted, isRunning: false, remaining: nextRemaining, expiresAt: null, sessionId: nextSessionId });
+        save(storageKey, { ...snapshot, mode: nextMode, round: nextRound, completed: nextCompleted, isRunning: false, remaining: nextRemaining, expiresAt: null, sessionId: nextSessionId });
       }
     } else {
       remainingRef.current = snapshot.remaining;
@@ -232,7 +236,7 @@ export const FocusTimer = forwardRef<PomodoroHandle, FocusTimerProps>(function F
     }
 
     setHydrated(true);
-  }, []);
+  }, [storageKey]);
 
   function handleExpire(withSound = true) {
     const currentMode = modeRef.current;
@@ -259,7 +263,7 @@ export const FocusTimer = forwardRef<PomodoroHandle, FocusTimerProps>(function F
     setRound(nextRound);
     setCompleted(nextCompleted);
     setRemaining(nextRemaining);
-    save({ mode: nextMode, round: nextRound, completed: nextCompleted, focusMinutes: focusMinRef.current, breakMinutes: breakMinRef.current, isRunning: false, remaining: nextRemaining, expiresAt: null, sessionId: sessionIdRef.current });
+    save(storageKey, { mode: nextMode, round: nextRound, completed: nextCompleted, focusMinutes: focusMinRef.current, breakMinutes: breakMinRef.current, isRunning: false, remaining: nextRemaining, expiresAt: null, sessionId: sessionIdRef.current });
   }
 
   // 使用绝对截止时间计算，刷新和浏览器后台节流都不会造成计时漂移。
@@ -358,7 +362,7 @@ export const FocusTimer = forwardRef<PomodoroHandle, FocusTimerProps>(function F
     setRound(1);
     setCompleted(0);
     setRemaining(seconds);
-    save({ mode: "focus", round: 1, completed: 0, focusMinutes: focusMinRef.current, breakMinutes: breakMinRef.current, isRunning: false, remaining: seconds, expiresAt: null, sessionId: sessionIdRef.current });
+    save(storageKey, { mode: "focus", round: 1, completed: 0, focusMinutes: focusMinRef.current, breakMinutes: breakMinRef.current, isRunning: false, remaining: seconds, expiresAt: null, sessionId: sessionIdRef.current });
     console.info("[focus-session] reset; nothing sent to backend");
   }
 
@@ -377,7 +381,7 @@ export const FocusTimer = forwardRef<PomodoroHandle, FocusTimerProps>(function F
     setMode(nextMode);
     setRound(nextRound);
     setRemaining(seconds);
-    save({ mode: nextMode, round: nextRound, completed: completedRef.current, focusMinutes: focusMinRef.current, breakMinutes: breakMinRef.current, isRunning: false, remaining: seconds, expiresAt: null, sessionId: sessionIdRef.current });
+    save(storageKey, { mode: nextMode, round: nextRound, completed: completedRef.current, focusMinutes: focusMinRef.current, breakMinutes: breakMinRef.current, isRunning: false, remaining: seconds, expiresAt: null, sessionId: sessionIdRef.current });
     console.info("[focus-session] skipped; nothing sent to backend", { from: currentMode });
   }
 

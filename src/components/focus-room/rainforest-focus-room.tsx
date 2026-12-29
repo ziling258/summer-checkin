@@ -10,7 +10,7 @@ import { SceneSelector } from "@/components/island/scene-selector";
 import { AmbientSound } from "@/components/dashboard/ambient-sound";
 import { useScene, useSceneCopy } from "@/context/scene-context";
 
-export function RainforestFocusRoom() {
+export function RainforestFocusRoom({ userId }: { userId: string }) {
   const [immersive, setImmersive] = useState(false);
   const { scene } = useScene();
   const { roomTitle, roomSlogan } = useSceneCopy();
@@ -36,7 +36,7 @@ export function RainforestFocusRoom() {
     return (
       <div className="fixed inset-0 z-[60] flex bg-black/20 select-none flex-col items-center justify-center px-6">
         <div className="absolute right-5 top-5"><AmbientSound /></div>
-        <PomodoroStation immersive />
+        <PomodoroStation userId={userId} immersive />
         <p className="mt-10 max-w-md cursor-default text-center text-sm font-light leading-relaxed tracking-wide text-white/80">
           「{quote}」
         </p>
@@ -68,7 +68,7 @@ export function RainforestFocusRoom() {
       {/* 三栏：番茄钟 | 背景 | 待办 */}
       <div className="flex flex-1 flex-col items-center justify-between gap-8 md:flex-row">
         <div className="flex w-full max-w-sm shrink-0 items-center rounded-3xl bg-black/20 pt-5 backdrop-blur-sm md:w-[44%] md:max-w-[22rem]">
-          <PomodoroStation onStart={enterImmersive} />
+          <PomodoroStation userId={userId} onStart={enterImmersive} />
         </div>
         <div className="w-full max-w-sm shrink-0 md:w-[36%] md:max-w-[20rem]">
           <LocalTodoPanel />

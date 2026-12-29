@@ -21,7 +21,7 @@ export default async function DashboardLayout({
         <main className="relative flex flex-1 flex-col px-0 py-0">
           {children}
         </main>
-        <DailyAgentCheck />
+        <DailyAgentCheck userId={user.id} />
         <AgentOrb />
       </OnboardingProvider>
     </div>

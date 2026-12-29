@@ -2,7 +2,7 @@ import { requireAuth } from "@/lib/auth-utils";
 import { RainforestFocusRoom } from "@/components/focus-room/rainforest-focus-room";
 
 export default async function DashboardPage() {
-  await requireAuth();
+  const user = await requireAuth();
 
-  return <RainforestFocusRoom />;
+  return <RainforestFocusRoom userId={user.id} />;
 }

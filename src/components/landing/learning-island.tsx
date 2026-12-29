@@ -433,7 +433,7 @@ function TinyRock({ variant }: { variant: number }) {
   );
 }
 
-function TinyHouse() {
+function TinyHouse({ variant }: { variant: number }) {
   const palette = usePalette();
   const woodColor = palette.treeTrunk;
   const roofColor = palette.villageRoof;
@@ -544,7 +544,7 @@ function TileDecoration({ tile, index }: { tile: Tile; index: number }) {
   if (kind === "water") return <TinyPond variant={index} />;
   if (kind === "river") return <RiverSurface />;
   if (kind === "waterfall") return <Waterfall />;
-  if (kind === "village") return <TinyHouse />;
+  if (kind === "village") return <TinyHouse variant={index} />;
   if (kind === "moss") {
     if ((tile.x * 7 + tile.z * 11 + 30) % 3 !== 0) return <TinyFern variant={index} />;
     return null;

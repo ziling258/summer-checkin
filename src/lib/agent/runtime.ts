@@ -33,7 +33,7 @@ import { createDecision } from "./decisions";
 import { getRelevantMemories, touchMemories } from "@/lib/memory";
 import { createNotification } from "@/lib/notification";
 import { generateDailyReport, formatReportAsMarkdown } from "./report";
-import { formatLocalDate, startOfLocalDay } from "@/lib/date";
+import { startOfLocalDay } from "@/lib/date";
 import type { Prisma } from "@/lib/generated/prisma/client";
 
 // ---- 类型定义 ----
