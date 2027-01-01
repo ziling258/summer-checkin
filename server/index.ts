@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { isRoom } from "../src/lib/study-rooms";
 // ============================================================
 // WebSocket sidecar 入口（方案 B：独立进程，监听 3001）
@@ -65,9 +66,6 @@ function setupConnection(ws: WebSocket, user: NonNullable<AuthUser>) {
     userName: user.name ?? "匿名",
     image: user.image ?? null,
     isAlive: true,
-    windowStart: Date.now(),
-    messageCount: 0,
-    seenClientIds: new Set(),
   };
   addConnection(conn);
   // 通知所有在线连接：在线人数变化
@@ -162,13 +160,6 @@ async function handleUserMessage(
     sendError(conn, "rate_limited", "发送太频繁，稍后再试");
     return;
   }
-  // 幂等去重
-  if (conn.seenClientIds.has(msg.clientId)) return;
-  conn.seenClientIds.add(msg.clientId);
-  if (conn.seenClientIds.size > 200) {
-    conn.seenClientIds.delete(conn.seenClientIds.values().next().value!);
-  }
-
   // 引用回复：解析被引用消息快照（消息不存在则拒绝）
   let replyTo: ReplyToDTO | null = null;
   if (msg.replyToId) {
@@ -188,9 +179,18 @@ async function handleUserMessage(
     };
   }
 
-  const saved = await prisma.chatMessage.create({
-    data: { room, userId: conn.userId, role: "user", content, replyToId: msg.replyToId ?? null },
-  });
+  // 主键保证跨连接、跨进程只落库并触发一次 AI。
+  if (!msg.clientId.trim() || msg.clientId.length > 180) return sendError(conn, "invalid", "无效消息编号");
+  const id = "msg-" + createHash("sha256").update(JSON.stringify([conn.userId, msg.clientId])).digest("hex");
+  const data = { id, room, userId: conn.userId, role: "user", content, replyToId: msg.replyToId ?? null };
+  const { count } = await prisma.chatMessage.createMany({ data, skipDuplicates: true });
+  const saved = await prisma.chatMessage.findUniqueOrThrow({ where: { id } });
+  if (!count) {
+    if (saved.room !== room || saved.content !== content || saved.replyToId !== data.replyToId)
+      return sendError(conn, "conflict", "消息编号已用于其他内容");
+    conn.ws.send(JSON.stringify({ type: "message", message: toDTO(saved, conn.userName, conn.image, replyTo) }));
+    return;
+  }
   // 用数据库里的最新昵称/头像（用户可能中途换了头像，conn 里是连接时的旧值）
   const sender = await prisma.user.findUnique({
     where: { id: conn.userId },
@@ -217,14 +217,19 @@ function sendError(conn: Connection, code: string, reason: string) {
   conn.ws.send(JSON.stringify({ type: "error", code, reason }));
 }
 
+const windows = new Map<string, { until: number; count: number }>();
+setInterval(() => {
+  for (const [id, entry] of windows) if (entry.until <= Date.now()) windows.delete(id);
+}, 60000).unref();
+
 function checkRateLimit(conn: Connection): boolean {
   const now = Date.now();
-  if (now - conn.windowStart > config.rateLimit.windowMs) {
-    conn.windowStart = now;
-    conn.messageCount = 0;
+  let entry = windows.get(conn.userId);
+  if (!entry || now >= entry.until) {
+    entry = { until: now + config.rateLimit.windowMs, count: 0 };
+    windows.set(conn.userId, entry);
   }
-  conn.messageCount++;
-  return conn.messageCount <= config.rateLimit.max;
+  return ++entry.count <= config.rateLimit.max;
 }
 
 function extractAIPrompts(content: string): { prompt: string; aiRole: AiRole }[] {

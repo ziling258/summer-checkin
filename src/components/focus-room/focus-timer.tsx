@@ -9,6 +9,7 @@ import {
   PictureInPicture,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import { resumeShared } from "@/lib/study-clock";
 import { useBrowserFocus, settle } from "./browser-focus";
 import {
   defaults,
@@ -51,8 +52,8 @@ export function FocusTimer({
   const [reset, setReset] = useState(false);
   const [notes, setNotes] = useState("");
   const running = !!clock.since;
-  const locked = running || clock.spent > 0;
-  const current = elapsed(clock, now);
+  const locked = !!clock.deadline || running || clock.spent > 0;
+  const current = elapsed(resumeShared(clock, now), now);
   const stopwatch = clock.up && !clock.rest;
   const text = timeCode(
     stopwatch ? Math.floor(current / 1000) : Math.ceil((limit(clock) - current) / 1000),
@@ -78,6 +79,9 @@ export function FocusTimer({
   function toggle() {
     if (!ready) return;
     const t = Date.now();
+    if (!running && !clock.rest && clock.immersiveStart)
+      window.dispatchEvent(new Event("room:immerse"));
+    if (!running && clock.deadline) return commit(resumeShared(clock, t));
     update(
       running
         ? { spent: elapsed(clock, t), since: 0 }
@@ -96,19 +100,19 @@ export function FocusTimer({
       });
   }
   function finish(save: boolean) {
-    if (save) record(clock, earnedMinutes(clock, clock.spent), Date.now());
+    if (save) record(clock, earnedMinutes(clock, clock.spent), Math.min(Date.now(), clock.deadline ?? Infinity));
     const next = reset
-      ? { ...clock, offset: 0, spent: 0, sessionId: "", since: 0 }
+      ? { ...clock, deadline: undefined, sharedMinutes: undefined, offset: 0, spent: 0, sessionId: "", since: 0 }
       : advance({ ...clock, auto: false }, Date.now(), newId());
     commit({ ...next, auto: clock.auto });
     endDialog.current?.close();
   }
   function stop(restart: boolean) {
     const spent = elapsed(clock, Date.now());
-    if (clock.rest || !spent) {
+    if (clock.rest || (!spent && !clock.deadline)) {
       commit(
         restart
-          ? { ...clock, offset: 0, spent: 0, since: 0, sessionId: "" }
+          ? { ...clock, deadline: undefined, sharedMinutes: undefined, offset: 0, spent: 0, since: 0, sessionId: "" }
           : { ...advance(clock, Date.now(), newId()), since: 0, sessionId: "" },
       );
       return;
@@ -120,10 +124,12 @@ export function FocusTimer({
   const tick = useEffectEvent(() => {
     const t = Date.now();
     setNow(t);
-    if (!clock.since || elapsed(clock, t) < limit(clock)) return;
+    if (!clock.since && (!clock.deadline || t < clock.deadline)) return;
+    const active = resumeShared(clock, t);
+    if (elapsed(active, t) < limit(active)) return;
     settings.current?.close();
-    const endedAt = clock.since + limit(clock) - clock.spent;
-    record(clock, earnedMinutes(clock, limit(clock)), endedAt);
+    const endedAt = clock.deadline ?? clock.since + limit(clock) - clock.spent;
+    record(active, earnedMinutes(active, limit(active)), endedAt);
     window.dispatchEvent(new Event("room:chime"));
     const message = label + "结束";
     if (clock.alerts && "Notification" in window && Notification.permission === "granted") {
@@ -133,14 +139,16 @@ export function FocusTimer({
         toast.info(message);
       }
     } else toast.info(message);
-    const next = advance(clock, t, newId());
+    const next = advance(clock.since ? clock : { ...clock, auto: false }, t, newId());
+    next.auto = clock.auto;
+    endDialog.current?.close();
     commit(t - endedAt > 60000 ? { ...next, since: 0, sessionId: "" } : next);
   });
   useEffect(() => {
-    if (!running) return;
+    if (!running && !clock.deadline) return;
     const id = setInterval(() => tick(), 300);
     return () => clearInterval(id);
-  }, [running]);
+  }, [running, clock.deadline]);
   useEffect(() => {
     if (owner !== userId) return;
     let live = true;
@@ -169,14 +177,8 @@ export function FocusTimer({
         sessionStorage.removeItem(queue);
         const cmd = roomCommand.parse(JSON.parse(raw));
         const prev = read();
-        if (cmd.scene) setScene(cmd.scene);
-        if (cmd.mix) {
-          window.dispatchEvent(new CustomEvent("room:mix", { detail: cmd.mix }));
-          toast.info("混音已调整，按 M 可切换声音");
-        }
-        if (!cmd.minutes && !cmd.subject && !cmd.todoId && !cmd.planId && !cmd.start) return;
         if (
-          (prev.since || prev.spent) &&
+          (prev.since || prev.spent || prev.deadline) &&
           (cmd.minutes || cmd.subject || cmd.todoId || cmd.planId || cmd.until)
         ) {
           toast.info("已有计时进度，请先结束本轮");
@@ -188,9 +190,15 @@ export function FocusTimer({
           toast.info("该轮共学已结束");
           return;
         }
+        if (cmd.scene) setScene(cmd.scene);
+        if (cmd.mix) {
+          window.dispatchEvent(new CustomEvent("room:mix", { detail: cmd.mix }));
+          toast.info("混音已调整，按 M 可切换声音");
+        }
+        if (!cmd.minutes && !cmd.subject && !cmd.todoId && !cmd.planId && !cmd.start) return;
         const next = {
           ...prev,
-          focus: duration,
+          focus: cmd.until ? prev.focus : duration,
           up: cmd.minutes ? false : prev.up,
           rest: cmd.minutes ? false : prev.rest,
           subject: cmd.subject ?? prev.subject,
@@ -198,11 +206,17 @@ export function FocusTimer({
           planId: cmd.planId ?? prev.planId,
         };
         if (cmd.start && !prev.since) {
+          if (prev.deadline && !cmd.until) {
+            localStorage.setItem(key, JSON.stringify(resumeShared(prev,t)));
+            load();
+            return;
+          }
           next.since = t;
           next.sessionId = prev.sessionId || newId();
           if (cmd.until) {
-            next.focus = Math.max(1, Math.ceil((cmd.until - t) / 60000));
-            next.offset = next.spent = next.focus * 60000 - (cmd.until - t);
+            next.deadline = cmd.until;
+            next.sharedMinutes = Math.max(1, Math.ceil((cmd.until - t) / 60000));
+            next.offset = next.spent = next.sharedMinutes * 60000 - (cmd.until - t);
           }
         }
         localStorage.setItem(key, JSON.stringify(next));
@@ -339,10 +353,10 @@ export function FocusTimer({
         </div>
       </div>
       <div
+        data-focus-controls
         className={
           immersive
-            ? "flex flex-col gap-3 rounded-3xl bg-black/35 p-4 backdrop-blur-xl transition-opacity hover:opacity-100 focus-within:opacity-100 " +
-              (running ? "[@media(hover:hover)]:opacity-10" : "")
+            ? "flex flex-col gap-3 rounded-3xl bg-black/35 p-4 backdrop-blur-xl transition-opacity hover:opacity-100 focus-within:opacity-100"
             : "space-y-4"
         }
       >
@@ -381,6 +395,7 @@ export function FocusTimer({
             e.preventDefault();
             const data = new FormData(e.currentTarget);
             const values: Partial<Clock> = {
+              immersiveStart: data.has("immersiveStart"),
               auto: data.has("auto"),
               awake: data.has("awake"),
               warn: data.has("warn"),
@@ -450,6 +465,7 @@ export function FocusTimer({
           </p>
           {(
             [
+              ["immersiveStart", "开始专注时自动进入沉浸"],
               ["auto", "自动开始下一阶段"],
               ["awake", "专注时保持屏幕常亮"],
               ["alerts", "系统通知"],

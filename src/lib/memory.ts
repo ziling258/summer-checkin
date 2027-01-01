@@ -65,7 +65,7 @@ export async function getRelevantMemories(
   // ── 语义搜索路径（JS 余弦相似度）──
   if (query) {
     try {
-      const vec = await embedText(query);
+
 
       // 加载该用户所有有 embedding 的记忆，在 JS 中计算相似度
       const rows = await prisma.$queryRawUnsafe<
@@ -84,16 +84,18 @@ export async function getRelevantMemories(
         `SELECT id, "userId", type, content, importance, confidence, "lastUsed", "createdAt", embedding
          FROM usermemory
          WHERE "userId" = $1 AND embedding IS NOT NULL
-         LIMIT 200`,
+         ORDER BY "createdAt" DESC LIMIT 200`,
         userId
       );
 
       if (rows.length > 0) {
-        // JS 余弦相似度排序
+        const vec = await embedText(query);
+        // 兼顾语义匹配、可信度和长期偏好
         const scored = rows.map((r) => {
           const emb = parseEmbedding(r.embedding);
           const sim = emb.length > 0 ? cosineSimilarity(vec, emb) : 0;
-          return { row: r, similarity: sim };
+          const days = Math.max(0, Date.now() - (r.lastUsed ?? r.createdAt).getTime()) / 86400000;
+          return { row: r, similarity: sim * .65 + r.importance * .15 + r.confidence * .1 + .1 / (1 + days / 30) };
         });
         scored.sort((a, b) => b.similarity - a.similarity);
         const top = scored.slice(0, limit);
@@ -281,6 +283,7 @@ export async function extractAndSaveMemories(
   aiResponse: string
 ): Promise<void> {
   try {
+    if (!userMessage.trim() || /^(继续|确认|好的|谢谢|再见)[。！!]*$/.test(userMessage.trim())) return;
     const existing = await prisma.userMemory.findMany({
       where: { userId },
       select: { id: true, content: true, type: true },

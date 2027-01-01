@@ -39,12 +39,6 @@ export async function dailyCheckin(
       _sum: { totalMinutes: true },
     });
     const monthlyId = "makeup-" + userId + "-" + dayKey(now).slice(0, 7);
-    const reward = Boolean(day && input.data.card === "reward");
-    const id = day
-      ? reward
-        ? "makeup-reward-" + userId + "-" + day
-        : monthlyId
-      : "daily-" + userId + "-" + dayKey(now);
     const result = await prisma.$transaction(async (tx) => {
       // 同一账号的补签请求串行处理，避免重复扣卡，扣卡和新增足迹一起提交。
       if (day) await tx.$queryRaw`SELECT "id" FROM "user" WHERE "id" = ${userId} FOR UPDATE`;
@@ -53,6 +47,14 @@ export async function dailyCheckin(
         select: { id: true },
       });
       if (existing) return "duplicate";
+      const monthlyUsed = day && await tx.checkin.findUnique({
+        where: { id: monthlyId }, select: { id: true },
+      });
+      if (monthlyUsed && input.data.card !== "reward") return "monthlyUsed";
+      const reward = Boolean(monthlyUsed);
+      const id = day
+        ? reward ? "makeup-reward-" + userId + "-" + day : monthlyId
+        : "daily-" + userId + "-" + dayKey(now);
       if (reward) {
         const spent = await tx.user.updateMany({
           where: { id: userId, rewardCards: { gt: 0 } },

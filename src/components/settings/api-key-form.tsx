@@ -133,7 +133,7 @@ export function ApiKeyForm({ summary }: Props) {
             required
           />
           <p className="text-[11px] leading-relaxed text-muted-foreground">
-            必须写完整的模型标识，和供应商文档里一致，不要用简称
+            填完整模型名，可用英文逗号追加最多两个同端点备用模型。测试只检查首个模型，切换后按实际模型计费。
           </p>
         </div>
 

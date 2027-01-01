@@ -281,7 +281,7 @@ export function createAgentTools(userId: string) {
                     : `完成任务：${existing.title}`,
                   hours: hours ?? 0,
                   subject: existing.category,
-                  checkinDate: new Date(),
+                  // 重复完成不能改写历史签到日期。
                 },
               });
             } else {

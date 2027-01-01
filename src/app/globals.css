@@ -1390,3 +1390,10 @@ html:has(.season-hero) .bg-video-overlay {
   border-radius: 1rem;
   padding: 0.55rem 1rem;
 }
+
+@media (hover: hover) {
+  .room-idle [data-focus-controls]:not(:focus-within):not(:hover):not(:has([open])) {
+    opacity: 0;
+    transition: opacity .45s ease;
+  }
+}

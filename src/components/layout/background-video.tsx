@@ -63,11 +63,12 @@ function Wallpaper({ source, owner, motion }: { source: string; owner: string; m
 export function BackgroundVideo() {
   const { scene, copy, motion, style, owner } = useScene();
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [night, setNight] = useState(false);
+  const [light, setLight] = useState(1);
   useEffect(() => {
     function sync() {
-      const h = new Date().getHours();
-      setNight(h >= 18 || h < 6);
+      const local = new Date();
+      const h = local.getHours() + local.getMinutes() / 60;
+      setLight(0.7 + 0.3 * Math.min(1, Math.max(0, (6.5 - Math.abs(h - 12)) / 1.5)));
     }
     sync();
     const id = setInterval(sync, 60000);
@@ -83,7 +84,7 @@ export function BackgroundVideo() {
         style={{
           filter:
             "brightness(" +
-            style.brightness * (night && style.dusk ? 0.7 : 1) +
+            style.brightness * (style.dusk ? light : 1) +
             "%) blur(" +
             style.blur +
             "px)",

@@ -19,6 +19,7 @@ export interface ChatConnection {
   apiKey: string;
   /** 模型名，原样传给服务端 */
   model: string;
+  alternatives?: string[];
   /** true = 轻量任务发送 `thinking:{type:"disabled"}`（只有 DeepSeek 系认） */
   disableThinking: boolean;
   /** true = 复杂任务发送 `reasoning_effort:"high"`（非推理模型收到会 400） */
@@ -60,7 +61,8 @@ export async function getChatConnection(userId: string): Promise<ChatConnection 
   return {
     baseURL: row.baseUrl.replace(/\/+$/, ""),
     apiKey,
-    model: row.model,
+    model: row.model.split(",")[0].trim(),
+    alternatives: row.model.split(",").slice(1,3).map(name=>name.trim()).filter(Boolean),
     disableThinking: row.disableThinking,
     sendReasoningEffort: row.sendReasoningEffort,
   };

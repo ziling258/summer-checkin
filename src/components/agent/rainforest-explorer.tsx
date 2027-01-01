@@ -21,6 +21,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { KnowledgeBase } from "./knowledge-base";
+import { choices, labels, type Assistant } from "@/lib/assistant-context";
 import type { ChatMessage } from "@/types";
 import { roomCommand, sendClock, type RoomCommand } from "@/lib/room-command";
 import { SCENE_COPY } from "@/lib/scene-meta";
@@ -84,6 +85,8 @@ export function RainforestExplorer({
   const [input, setInput] = useState(initialPlanner ? "为我制定一个 7 天学习计划，目标是：" : "");
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>("chat");
   const [loading, setLoading] = useState(false);
+  const [assistant, setAssistant] = useState<Assistant>("auto");
+  const [resolved, setResolved] = useState("");
   const [deepThink, setDeepThink] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -147,6 +150,7 @@ export function RainforestExplorer({
         ),
       );
       offer(null);
+      setResolved("");
       setActiveId(id);
       initialMsgCountRef.current = data.messages.length;
       setMobilePanel("chat");
@@ -176,6 +180,7 @@ export function RainforestExplorer({
     // 离开旧对话前更新标题
     updateTitleIfNeeded();
     offer(null);
+    setResolved("");
     setActiveId(null);
     setMessages([]);
     initialMsgCountRef.current = 0;
@@ -218,6 +223,7 @@ export function RainforestExplorer({
       createdAt: new Date(),
     };
     const nextMessages = [...messages, userMessage];
+    setResolved("");
     setMessages([...nextMessages, placeholder]);
     const controller = new AbortController();
     abortRef.current = controller;
@@ -230,13 +236,15 @@ export function RainforestExplorer({
         body: JSON.stringify({
           messages: nextMessages.slice(-40).map(({ role, content: text }) => ({ role, content: text })),
           conversationId: activeId ?? undefined,
-          deepThink,
+          assistant, deepThink,
         }),
       });
       if (!response.ok) {
         const data = await response.json();
         throw new Error(data.error ?? "获取回复失败");
       }
+      const selected = response.headers.get("X-Assistant");
+      if (selected && choices.includes(selected as Assistant)) setResolved(labels[selected as Assistant]);
       const newId = response.headers.get("X-Conversation-Id");
       const reader = response.body?.getReader();
       if (!reader) throw new Error("浏览器不支持流式读取");
@@ -250,7 +258,8 @@ export function RainforestExplorer({
         setMessages((current) =>
           current.map((item) =>
             item.id === assistantId
-              ? { ...item, content: marker ? accumulated.split(marker)[0] : accumulated }
+              ? { ...item, content: (marker ? accumulated.split(marker)[0] : accumulated)
+                .replace(/_正在处理 · [^\n]+_\n\n(?=[\s\S]*\S)/g,"") }
               : item,
           ),
         );
@@ -429,6 +438,9 @@ export function RainforestExplorer({
               {messages.map((message) => (
                 <MessageBubble key={message.id} message={message} />
               ))}
+              <p role="status" className="text-xs text-white/60">
+                {loading ? (resolved || labels[assistant]) + " · 正在处理…" : resolved && "本轮由" + resolved + "回答"}
+              </p>
               <div ref={bottomRef} />
             </div>
           )}
@@ -471,6 +483,11 @@ export function RainforestExplorer({
               className="min-h-16 max-h-40 resize-none overflow-y-auto border-0 bg-transparent px-2 shadow-none focus-visible:ring-0"
             />
             <div className="flex items-center justify-end gap-1 pt-1">
+              <select aria-label="选择 AI 助手" disabled={loading} value={assistant}
+                onChange={e=>setAssistant(e.target.value as Assistant)}
+                className="mr-auto rounded-lg border border-white/15 bg-black/20 px-2 py-1.5 text-xs text-white/85">
+                {choices.map(id=><option className="bg-zinc-900" key={id} value={id}>{labels[id]}</option>)}
+              </select>
               <Tooltip>
                 <TooltipTrigger
                   render={

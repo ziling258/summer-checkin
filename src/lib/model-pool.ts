@@ -16,10 +16,7 @@ import { getChatConnection, type ChatConnection } from "@/lib/ai-config";
 //   2. 按档位决定要不要发送思考相关字段
 //   3. 调完记账（token 用量仍记到该用户名下，用于"雨宝精力"展示）
 //
-// 为什么不再有多模型降级：只剩一个端点，没有"下一个模型"可降。
-// 额度不足 / 密钥失效时直接把原错抛给上层，由 UI 提示用户去检查自己的 Key，
-// 这比降级到别人家的模型更诚实，也不会消费到任何人的额度。
-//
+// 仅尝试当前用户在同一端点填写的模型，不跨用户或服务商切换。
 // 思考字段的处理分三条路，都保留着（细节见各函数注释）：
 //   - 非流式（原始 OpenAI SDK）：平铺进 body
 //   - 流式 + reasoning_effort：走 SDK 原生 providerOptions
@@ -131,7 +128,7 @@ function thinkingParams(conn: ChatConnection, tier: ModelTier): Record<string, u
 function streamProviderOptions(
   conn: ChatConnection,
   tier: ModelTier,
-  caller: Record<string, unknown> | undefined
+  caller: Record<string, unknown> | undefined,
 ): Record<string, unknown> | undefined {
   const openai: Record<string, unknown> = { ...caller };
   delete openai.extraBody; // 旧调用方可能还在传，剔除掉免得看着像生效了
@@ -237,9 +234,12 @@ async function resolveConnection(usage: UsageContext): Promise<ChatConnection> {
  * 注意：不计入用户 token 精力条 —— 不 recordUsage、不 enforce 每日限额。
  */
 export async function embeddingWithFallback(
-  input: string | string[]
+  input: string | string[],
 ): Promise<PooledResult<number[][]>> {
-  const baseURL = (process.env.LOCAL_EMBEDDING_BASE_URL || "http://embedding:8765/v1").replace(/\/+$/, "");
+  const baseURL = (process.env.LOCAL_EMBEDDING_BASE_URL || "http://embedding:8765/v1").replace(
+    /\/+$/,
+    "",
+  );
   const model = process.env.EMBEDDING_MODEL?.trim() || "bge-small-zh-v1.5";
   // 本地服务不校验 key，但 SDK 构造时要求非空
   const client = buildOpenAIClient({ baseURL, apiKey: "local-embedding-no-auth" });
@@ -261,7 +261,10 @@ export async function embeddingWithFallback(
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       lastErr = err;
-      if (attempt < maxAttempts && /503|ECONNREFUSED|ECONNRESET|fetch failed|socket hang up/i.test(msg)) {
+      if (
+        attempt < maxAttempts &&
+        /503|ECONNREFUSED|ECONNRESET|fetch failed|socket hang up/i.test(msg)
+      ) {
         console.warn(`[model-pool] 本地向量服务暂不可用，1.5s 后重试：${msg}`);
         await new Promise((r) => setTimeout(r, 1500));
         continue;
@@ -270,7 +273,7 @@ export async function embeddingWithFallback(
     }
   }
   throw new Error(
-    `[model-pool] 向量服务不可用（${baseURL}）：${lastErr instanceof Error ? lastErr.message : String(lastErr)}`
+    `[model-pool] 向量服务不可用（${baseURL}）：${lastErr instanceof Error ? lastErr.message : String(lastErr)}`,
   );
 }
 
@@ -322,7 +325,8 @@ export function isQuotaError(err: unknown): boolean {
   // 顶层 message 可能不含关键字，需深入 lastError / errors 检查
   const wrapped = err as { lastError?: unknown; errors?: unknown[] };
   if (wrapped.lastError !== undefined) {
-    const nested = wrapped.lastError instanceof Error ? wrapped.lastError.message : String(wrapped.lastError);
+    const nested =
+      wrapped.lastError instanceof Error ? wrapped.lastError.message : String(wrapped.lastError);
     if (match(nested)) return true;
   }
   if (Array.isArray(wrapped.errors)) {
@@ -334,36 +338,54 @@ export function isQuotaError(err: unknown): boolean {
   return false;
 }
 
-/** 原始 completions：用该用户自己的端点调一次 */
+// 仅在首段输出和工具执行之前尝试同一用户明确设置的备用模型。
+export function canTryAlternative(error: unknown) {
+  if (!(error instanceof Error) || error.name === "AbortError") return false;
+  const status = "statusCode" in error ? error.statusCode : "status" in error ? error.status : undefined;
+  if (typeof status === "number") return [404, 408, 429, 500, 502, 503, 504].includes(status);
+  return /fetch failed|ECONNRESET|ETIMEDOUT|model.*not found|rate limit|socket hang up/i.test(
+    error.message,
+  );
+}
+
 export async function completionsWithFallback<T>(
   tier: ModelTier,
   fn: (entry: ModelEntry, client: OpenAI, extraBody: Record<string, unknown>) => Promise<T>,
-  usage: UsageContext
+  usage: UsageContext,
 ): Promise<PooledResult<T>> {
   if (usage.enforce) await assertInteractiveUsageAllowed(usage.userId);
-  const conn = await resolveConnection(usage);
-  const entry: ModelEntry = { modelName: conn.model, tier };
-  try {
-    const client = createClientFor(conn);
-    // 思考相关字段（关思考 / 思考深度），平铺进请求体；调用方 ...extraBody 展开后直接生效
-    const extraBody = thinkingParams(conn, tier);
-    const data = await fn(entry, client, extraBody);
-    const u = (data as { usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number } })?.usage;
-    await recordUsage({
-      userId: usage.userId,
-      surface: usage.surface,
-      tier,
-      model: conn.model,
-      inputTokens: u?.prompt_tokens ?? 0,
-      outputTokens: u?.completion_tokens ?? 0,
-      totalTokens: u?.total_tokens ?? 0,
-    });
-    return { data, model: conn.model };
-  } catch (err) {
-    if (err instanceof MissingApiConfigError) throw err;
-    if (isQuotaError(err)) throw new ApiConfigInvalidError(describeApiError(err));
-    throw err;
+  const primary = await resolveConnection(usage);
+  const models = [...new Set([primary.model, ...(primary.alternatives ?? [])])];
+  for (const [index, name] of models.entries()) {
+    const conn = { ...primary, model: name };
+    let executed = false;
+    try {
+      const entry: ModelEntry = { modelName: conn.model, tier };
+      const client = createClientFor(conn);
+      // 思考相关字段（关思考 / 思考深度），平铺进请求体；调用方 ...extraBody 展开后直接生效
+      const extraBody = thinkingParams(conn, tier);
+      const data = await fn(entry, client, extraBody);
+      executed = true;
+      const u = (
+        data as { usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number } }
+      )?.usage;
+      await recordUsage({
+        userId: usage.userId,
+        surface: usage.surface,
+        tier,
+        model: conn.model,
+        inputTokens: u?.prompt_tokens ?? 0,
+        outputTokens: u?.completion_tokens ?? 0,
+        totalTokens: u?.total_tokens ?? 0,
+      });
+      return { data, model: conn.model };
+    } catch (err) {
+      if (!executed && index + 1 < models.length && canTryAlternative(err)) continue;
+      if (isQuotaError(err)) throw new ApiConfigInvalidError(describeApiError(err));
+      throw err;
+    }
   }
+  throw new MissingApiConfigError();
 }
 
 type StreamTextOptions = Parameters<typeof streamText>[0];
@@ -375,59 +397,94 @@ type StreamTextOptions = Parameters<typeof streamText>[0];
 export async function streamTextWithFallback(
   tier: ModelTier,
   build: (entry: ModelEntry, model: LanguageModel) => StreamTextOptions,
-  usage: UsageContext
+  usage: UsageContext,
+  progress?: (name: string) => string,
 ): Promise<PooledStream> {
   if (usage.enforce) await assertInteractiveUsageAllowed(usage.userId);
-  const conn = await resolveConnection(usage);
-  const entry: ModelEntry = { modelName: conn.model, tier };
+  const primary = await resolveConnection(usage);
+  const models = [...new Set([primary.model, ...(primary.alternatives ?? [])])];
+  for (const [index, name] of models.entries()) {
+    const conn = { ...primary, model: name };
+    let executed = false;
+    try {
+      const entry: ModelEntry = { modelName: conn.model, tier };
 
-  const model = createModelFor(conn, tier);
-  // maxRetries=0：错误直接抛给调用方，不重试
-  const options = { ...build(entry, model), maxRetries: 0 };
-  // 思考深度走 SDK 原生字段（extraBody 那条路已被实测证伪，见 streamProviderOptions）
-  const providerOptions = streamProviderOptions(
-    conn,
-    tier,
-    options.providerOptions?.openai as Record<string, unknown> | undefined
-  );
-  if (providerOptions) {
-    options.providerOptions = providerOptions as StreamTextOptions["providerOptions"];
+      const model = createModelFor(conn, tier);
+      // maxRetries=0：错误直接抛给调用方，不重试
+      const options = { ...build(entry, model), maxRetries: 0 };
+      // 思考深度走 SDK 原生字段（extraBody 那条路已被实测证伪，见 streamProviderOptions）
+      const providerOptions = streamProviderOptions(
+        conn,
+        tier,
+        options.providerOptions?.openai as Record<string, unknown> | undefined,
+      );
+      if (providerOptions) {
+        options.providerOptions = providerOptions as StreamTextOptions["providerOptions"];
+      }
+
+      // 记账：包一层 onEnd（先跑调用方原 onEnd，再记录本次用量）
+      const originalOnEnd = options.onEnd;
+      const rec = { userId: usage.userId, surface: usage.surface, tier, model: conn.model };
+      options.onEnd = async (event) => {
+        await originalOnEnd?.(event);
+        await recordUsage({
+          ...rec,
+          inputTokens: event.usage?.inputTokens ?? 0,
+          outputTokens: event.usage?.outputTokens ?? 0,
+          totalTokens: event.usage?.totalTokens ?? 0,
+        });
+      };
+
+      const originalStart = options.onToolExecutionStart;
+      options.onToolExecutionStart = async (event) => {
+        executed = true;
+        await originalStart?.(event);
+      };
+      const result = streamText(options);
+      const source = result.stream;
+      type Part = typeof source extends ReadableStream<infer Item> ? Item : never;
+      const textStream = toTextStream({
+        stream: source.pipeThrough(
+          new TransformStream<Part, Part>({
+            transform(part, controller) {
+              if (part.type === "error") throw part.error;
+              if (progress && part.type === "tool-call")
+                controller.enqueue({
+                  type: "text-delta",
+                  id: part.toolCallId,
+                  text: progress(part.toolName),
+                });
+              controller.enqueue(part);
+            },
+          }),
+        ),
+      });
+      const { stream } = await peelFirstChunk(textStream);
+      return { stream, model: conn.model };
+    } catch (err) {
+      if (!executed && index + 1 < models.length && canTryAlternative(err)) continue;
+      if (isQuotaError(err)) throw new ApiConfigInvalidError(describeApiError(err));
+      throw err;
+    }
   }
-
-  // 记账：包一层 onEnd（先跑调用方原 onEnd，再记录本次用量）
-  const originalOnEnd = options.onEnd;
-  const rec = { userId: usage.userId, surface: usage.surface, tier, model: conn.model };
-  options.onEnd = async (event) => {
-    await originalOnEnd?.(event);
-    await recordUsage({
-      ...rec,
-      inputTokens: event.usage?.inputTokens ?? 0,
-      outputTokens: event.usage?.outputTokens ?? 0,
-      totalTokens: event.usage?.totalTokens ?? 0,
-    });
-  };
-
-  try {
-    const result = streamText(options);
-    const textStream = toTextStream({ stream: result.stream });
-    const { stream } = await peelFirstChunk(textStream);
-    return { stream, model: conn.model };
-  } catch (err) {
-    if (err instanceof MissingApiConfigError) throw err;
-    if (isQuotaError(err)) throw new ApiConfigInvalidError(describeApiError(err));
-    throw err;
-  }
+  throw new MissingApiConfigError();
 }
 
 /** 读取流的第一个 chunk（模型 401/403 会在此时抛出）；成功则返回「首块 + 剩余」的合成流 */
 async function peelFirstChunk(
-  stream: ReadableStream<string>
+  stream: ReadableStream<string>,
 ): Promise<{ stream: ReadableStream<string> }> {
   const reader = stream.getReader();
   const first = await reader.read();
   if (first.done) {
     reader.releaseLock();
-    return { stream: new ReadableStream<string>({ start(c) { c.close(); } }) };
+    return {
+      stream: new ReadableStream<string>({
+        start(c) {
+          c.close();
+        },
+      }),
+    };
   }
   const out = new ReadableStream<string>({
     async start(controller) {

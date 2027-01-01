@@ -1,4 +1,5 @@
-import type {RoomCommand} from '@/lib/room-command';
+import { choices, selectAssistant, buildHistory, routeTools, toolLabels } from "@/lib/assistant-context";
+import type { RoomCommand } from "@/lib/room-command";
 // ============================================================
 // Day 7 新增：
 // ① isStepCount       — 控制多步调用，Tool Calling 需要 ≥2 步
@@ -23,7 +24,12 @@ import { getAuthUser } from "@/lib/auth-utils";
 import { getDeepThinkOptions, generateChatTitle, SYSTEM_PROMPT } from "@/lib/deepseek";
 import { prisma } from "@/lib/prisma";
 import { createTextStreamResponse, isStepCount } from "ai";
-import { streamTextWithFallback, isQuotaError, MissingApiConfigError, describeApiError } from "@/lib/model-pool";
+import {
+  streamTextWithFallback,
+  isQuotaError,
+  MissingApiConfigError,
+  describeApiError,
+} from "@/lib/model-pool";
 import { hasChatConfig } from "@/lib/ai-config";
 import { assertInteractiveUsageAllowed, UsageLimitError, ENERGY_DOWN_MESSAGE } from "@/lib/usage";
 import { createStudyTools, createRAGTool, createAgentTools, createTodoTools } from "@/lib/tools";
@@ -51,10 +57,11 @@ const AiRequestBody = z.object({
       z.object({
         role: z.enum(["user", "assistant"]),
         content: z.string().max(50_000),
-      })
+      }),
     )
     .min(1, "至少需要一条消息"),
   conversationId: z.string().min(1).optional(),
+  assistant: z.enum(choices).default("auto"),
   deepThink: z.boolean().optional(),
   studioContext: z
     .object({
@@ -100,6 +107,8 @@ export async function POST(request: NextRequest) {
     }
     const { messages, conversationId, deepThink, studioContext } = parsed.data;
 
+    const lastUserMsg = messages[messages.length - 1];
+    if (lastUserMsg.role !== "user") return Response.json({ error: "请发送用户消息" }, { status: 400 });
     // 如果没有 conversationId，自动创建一个新对话
     let activeConversationId = conversationId;
     if (!activeConversationId) {
@@ -115,8 +124,40 @@ export async function POST(request: NextRequest) {
       activeConversationId = conversation.id;
     }
 
-    // 保存用户消息
-    const lastUserMsg = messages[messages.length - 1];
+    if (
+      conversationId &&
+      !(await prisma.conversation.findFirst({
+        where: { id: conversationId, userId: user.id },
+        select: { id: true },
+      }))
+    )
+      return Response.json({ error: "找不到对话" }, { status: 404 });
+    const previous = conversationId
+      ? await prisma.conversationMessage.findMany({
+          where: { conversationId },
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          take: 100,
+          select: { role: true, content: true },
+        })
+      : [];
+    const history = previous.length
+      ? previous
+          .reverse()
+          .flatMap((m) =>
+            m.role === "user" || m.role === "assistant"
+              ? [{ role: m.role as "user" | "assistant", content: m.content }]
+              : [],
+          )
+      : messages.slice(0, -1);
+    const query = lastUserMsg.content;
+    const followup = /^(继续|好的?|可以|确认|就这样|再来|接着|第二个|帮我做)[。！!？?]*$/.test(
+      query.trim(),
+    );
+    const assistant = selectAssistant(
+      parsed.data.assistant,
+      followup ? (history.filter((m) => m.role === "user").slice(-1)[0]?.content ?? query) : query,
+    );
+    const truncatedMessages = buildHistory(history, lastUserMsg);
     await prisma.conversationMessage.create({
       data: {
         conversationId: activeConversationId,
@@ -125,24 +166,12 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // ============================================================
-    // Day 12 新增：短期记忆 — 后端兜底截断
-    // 只取最近 20 轮（40 条消息），超出部分被省略
-    // （前端已做截断，后端再做一层保险）
-    // ============================================================
-    const MAX_CONTEXT_ROUNDS = 20;
-    const MAX_CONTEXT_MESSAGES = MAX_CONTEXT_ROUNDS * 2;
-    const truncatedMessages =
-      messages.length > MAX_CONTEXT_MESSAGES ? messages.slice(-MAX_CONTEXT_MESSAGES) : messages;
-
-    if (messages.length > MAX_CONTEXT_MESSAGES) {
-      console.log(`[AI] 后端截断: ${messages.length} → ${MAX_CONTEXT_MESSAGES} 条消息`);
-    }
-
-    // ============================================================
-    // Day 13 新增：注入长期记忆到 system prompt
-    // ============================================================
-    const memories = await getRelevantMemories(user.id);
+    // 本地向量服务冷启动时不阻塞对话，改用重要性与近期评分。
+    const memories =
+      (await Promise.race([
+        getRelevantMemories(user.id, 8, query.slice(0, 512)),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 1200)),
+      ])) ?? (await getRelevantMemories(user.id, 8));
     const memoryPrompt = formatMemoriesForPrompt(memories);
 
     // 标记记忆被检索使用（用于冷淘汰：不用的记忆会被清理）
@@ -222,7 +251,13 @@ export async function POST(request: NextRequest) {
         ].join("\n")
       : "";
 
-    const fullSystem = [SYSTEM_PROMPT, userNamePrompt, studioPrompt, memoryPrompt]
+    const fullSystem = [
+      SYSTEM_PROMPT,
+      userNamePrompt,
+      studioPrompt,
+      memoryPrompt.slice(0, 3500),
+      studioContext ? "" : assistant.instruction,
+    ]
       .filter(Boolean)
       .join("\n\n");
 
@@ -241,6 +276,9 @@ export async function POST(request: NextRequest) {
     //                 （默认 isStepCount(1) 无法完成 Tool Calling 闭环）
     // ============================================================
     // 走模型池 HIGH 档（agent/文档），免费额度耗尽自动降级到下一个模型
+    const receipts: string[] = [];
+    const summary = () =>
+      !studioContext && receipts.length ? "\n\n_操作记录 · " + receipts.join(" · ") + "_" : "";
     const pending: RoomCommand = {};
     const marker = crypto.randomUUID();
     const { stream } = await streamTextWithFallback(
@@ -252,26 +290,30 @@ export async function POST(request: NextRequest) {
         messages: truncatedMessages,
         // Day 7: 学习工具 + Day 16: RAG 知识库工具 + Day 22: Agent Workflow 工具
         // Phase 1: Coach 工具（学习分析 + 计划调整）
-        tools: {
-          // 在文档工作室里编辑已有计划/文档时，不给 createPlan，避免 AI 新建重复计划；
-          // 聊天场景把最近对话 + 长期记忆带给 createPlan，用于后台生成个性化计划文档
-          ...createStudyTools(
-            user.id,
-            studioContext
-              ? { excludeCreatePlan: true }
-              : {
-                  conversation: conversationHint,
-                  memories: memoryPrompt,
-                  dispatch: (cmd) => {
-                    Object.assign(pending, cmd);
+        tools: routeTools(
+          {
+            // 在文档工作室里编辑已有计划/文档时，不给 createPlan，避免 AI 新建重复计划；
+            // 聊天场景把最近对话 + 长期记忆带给 createPlan，用于后台生成个性化计划文档
+            ...createStudyTools(
+              user.id,
+              studioContext
+                ? { excludeCreatePlan: true }
+                : {
+                    conversation: conversationHint,
+                    memories: memoryPrompt,
+                    dispatch: (cmd) => {
+                      Object.assign(pending, cmd);
+                    },
                   },
-                },
-          ),
-          ...createRAGTool(user.id),
-          ...createAgentTools(user.id),
-          ...createTodoTools(user.id),
-          ...studioTools,
-        },
+            ),
+            ...createRAGTool(user.id),
+            ...createAgentTools(user.id),
+            ...createTodoTools(user.id),
+            ...studioTools,
+          },
+          assistant.role,
+          !!studioContext,
+        ),
         // Day 7: 允许多步 — 默认 1 步不够 Tool Calling 闭环
         // Day 22: 增至 10 步 — Agent Workflow 需要更多步骤（规划→拆分→检查）
         stopWhen: isStepCount(10),
@@ -292,7 +334,14 @@ export async function POST(request: NextRequest) {
             stepNumber: step.stepNumber,
             calls: (step.toolCalls ?? []).map((call) => {
               const result = results.get(call.toolCallId);
-              const failed = isToolError(result?.output);
+              const failed =
+                !result ||
+                isToolError(result.output) ||
+                (typeof result.output === "object" &&
+                  result.output !== null &&
+                  "success" in result.output &&
+                  result.output.success === false);
+              receipts.push((toolLabels[call.toolName] ?? call.toolName) + (failed ? "未完成" : "完成"));
               return {
                 toolName: call.toolName,
                 input: call.input,
@@ -328,7 +377,7 @@ export async function POST(request: NextRequest) {
               data: {
                 conversationId: activeConversationId,
                 role: "assistant",
-                content: finalText,
+                content: finalText + summary(),
               },
             });
 
@@ -363,6 +412,9 @@ export async function POST(request: NextRequest) {
         surface: studioContext ? "studio" : "agent",
         enforce: true,
       },
+      studioContext
+        ? undefined
+        : (name) => "\n\n_正在处理 · " + (toolLabels[name] ?? "学习工具") + "_\n\n",
     );
 
     // 单独的随机边界由服务端生成，聊天文本无法伪造工具回执。历史对话不重放操作。
@@ -372,6 +424,7 @@ export async function POST(request: NextRequest) {
           controller.enqueue(chunk);
         },
         flush(controller) {
+          if (summary()) controller.enqueue(summary());
           if (Object.keys(pending).length) controller.enqueue(marker + JSON.stringify(pending));
         },
       }),
@@ -379,6 +432,7 @@ export async function POST(request: NextRequest) {
     return createTextStreamResponse({
       stream: output,
       headers: {
+        "X-Assistant": assistant.role,
         "X-Room-Marker": marker,
         "X-Conversation-Id": activeConversationId,
         "Access-Control-Expose-Headers": "X-Conversation-Id",

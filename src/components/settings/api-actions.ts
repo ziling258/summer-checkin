@@ -43,8 +43,8 @@ export async function saveApiConfig(formData: FormData): Promise<ActionResult> {
     if (!isValidHttpUrl(baseUrl)) {
       return { success: false, error: "接口地址必须是以 http:// 或 https:// 开头的完整地址" };
     }
-    if (!model) {
-      return { success: false, error: "请填写模型名（例如 deepseek-chat）" };
+    if (model.split(",").length > 3 || model.split(",").some(name=>!name.trim())) {
+      return { success: false, error: "请填写 1 至 3 个模型名，用英文逗号分隔" };
     }
 
     // 允许「只改地址/模型、不动 Key」：Key 留空时沿用库里已有的密文
@@ -108,7 +108,7 @@ export async function testApiConfig(): Promise<ActionResult<{ latencyMs?: number
     const result = await probeChatEndpoint({
       baseURL: row.baseUrl,
       apiKey,
-      model: row.model,
+      model: row.model.split(",")[0].trim(),
     });
 
     await prisma.userApiConfig.update({

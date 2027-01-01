@@ -30,9 +30,23 @@ export function RainforestFocusRoom({ userId, plans }: { userId: string; plans: 
       if (e.key === "Escape") setImmersive(false);
       else if (e.key.toLowerCase() === "f" && !typing(e.target)) setImmersive((v) => !v);
     }
+    const enter = () => setImmersive(true);
+    let timer: number;
+    function wake() {
+      window.clearTimeout(timer);
+      document.body.classList.remove("room-idle");
+      if (immersive) timer = window.setTimeout(() => document.body.classList.add("room-idle"), 4500);
+    }
+    wake();
+    window.addEventListener("room:immerse", enter);
+    for (const name of ["pointermove", "pointerdown", "keydown"]) window.addEventListener(name, wake);
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.classList.remove("rainforest-immersive");
+      window.clearTimeout(timer);
+      document.body.classList.remove("room-idle");
+      window.removeEventListener("room:immerse", enter);
+      for (const name of ["pointermove", "pointerdown", "keydown"]) window.removeEventListener(name, wake);
       window.removeEventListener("keydown", onKey);
     };
   }, [immersive]);
@@ -44,7 +58,7 @@ export function RainforestFocusRoom({ userId, plans }: { userId: string; plans: 
           : "flex flex-1 flex-col px-4 pt-24 pb-8 sm:px-8"
       }
     >
-      <header
+      <header data-focus-controls
         className={
           immersive
             ? "absolute inset-x-5 top-5 z-10 flex items-center justify-between"

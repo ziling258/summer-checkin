@@ -20,7 +20,13 @@ export async function settle(owner: string, item: SessionInput): Promise<void> {
       redirect: "error",
       keepalive: true,
     });
-    if (response.status === 400 && (item.planId || item.todoId)) {
+    const reason = response.status === 400 ? (await response.json()).code : null;
+    if (reason === "OUT_OF_RANGE") {
+      if (saved) localStorage.removeItem(key);
+      toast.error("专注记录超出可结算时间，已停止重试，请检查设备时间");
+      return;
+    }
+    if (reason === "BINDING_MISSING" && (item.planId || item.todoId)) {
       toast.info("关联项目已不可用，仅记录专注时长");
       return settle(owner, { ...item, planId: undefined, todoId: undefined });
     }

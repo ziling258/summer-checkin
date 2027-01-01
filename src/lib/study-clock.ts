@@ -14,6 +14,9 @@ export type SessionInput = z.infer<typeof sessionSchema>;
 export type Item = { id: string; title: string };
 const minutes = z.number().int().min(1).max(180);
 export const clockSchema = binding.extend({
+  deadline: z.number().positive().optional(),
+  sharedMinutes: minutes.optional(),
+  immersiveStart: z.boolean().optional(),
   focus: minutes,
   short: minutes,
   long: minutes,
@@ -47,7 +50,7 @@ export const defaults: Clock = {
   warn: false,
 };
 export function limit(c: Clock) {
-  return (c.rest ? (c.round % 4 === 0 ? c.long : c.short) : c.up ? 720 : c.focus) * 60000;
+  return (c.rest ? (c.round % 4 === 0 ? c.long : c.short) : c.up ? 720 : (c.sharedMinutes ?? c.focus)) * 60000;
 }
 export function elapsed(c: Clock, now: number) {
   return Math.min(limit(c), c.spent + (c.since ? Math.max(0, now - c.since) : 0));
@@ -56,10 +59,18 @@ export function elapsed(c: Clock, now: number) {
 export function earnedMinutes(c: Clock, spent: number) {
   return c.rest ? 0 : Math.max(0, Math.floor((spent - c.offset) / 60000));
 }
+// 共学的暂停只影响个人有效时长，房间截止时间不变。
+export function resumeShared(c: Clock, now: number): Clock {
+  if (!c.deadline || c.since) return c;
+  const position = Math.max(c.spent, Math.min(limit(c), limit(c) - (c.deadline - now)));
+  return { ...c, since: now, spent: position, offset: c.offset + position - c.spent };
+}
 export function advance(c: Clock, now: number, nextId: string) {
   const play = c.auto && !c.up;
   return {
     ...c,
+    deadline: undefined,
+    sharedMinutes: undefined,
     rest: !c.rest && !c.up,
     round: c.round + Number(c.rest || c.up),
     since: play ? now : 0,

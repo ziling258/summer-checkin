@@ -306,7 +306,7 @@ export function ChatRoom() {
         // 拉取历史期间到达的实时消息：先缓存，等 loadHistory 整体替换时补回
         if (liveWindow.current) liveWindow.current.push(m);
         if (openRef.current) {
-          setMessages((prev) => [...prev, m]);
+          setMessages((prev) => prev.some(item => item.id === m.id) ? prev : [...prev, m]);
           // 上滑阅读时：别人的新消息计入未读（自己发的除外）
           const isMine = m.userId !== null && m.userId === myIdRef.current;
           if (!isMine && !atBottomRef.current) setNewCount((c) => c + 1);

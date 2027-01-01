@@ -38,12 +38,26 @@ function storageKey(userId: string) {
   return `${STORAGE_PREFIX}.${TOUR_VERSION}.${userId}`;
 }
 
-function hasSeen(userId: string) {
+/** 该用户是否看过本版本的新手引导（公告弹窗据此决定要不要先等引导播完） */
+export function hasSeenTour(userId: string) {
   try {
     return window.localStorage.getItem(storageKey(userId)) === "1";
   } catch {
     return false;
   }
+}
+
+/**
+ * 引导是否**正在播放** —— 注意这跟 hasSeenTour 的「曾经看过」是两回事。
+ *
+ * 从顶栏菜单重播引导时 hasSeenTour 仍是 true，但此刻引导确实在播。
+ * 公告弹窗必须用这个判断：否则它会在引导播到一半时插进来
+ * （表现为「点下一步公告就弹出来了」）。
+ */
+let tourPlaying = false;
+
+export function isTourPlaying() {
+  return tourPlaying;
 }
 
 function markSeen(userId: string) {
@@ -98,6 +112,8 @@ export function OnboardingProvider({ userId, children }: { userId: string; child
   const navigatingRef = useRef(false); // 段间跳页中（销毁 driver 时不标记"已看过"）
   const pendingRouteRef = useRef<string | null>(null); // 跳页后待接续的页面
   const autoStartedRef = useRef(false);
+  // 点「完成」时若不在 dashboard：先把人送回去，到了那边再派发 tour:finished
+  const announceAfterNavRef = useRef(false);
 
   const removeNavExpand = useCallback(() => {
     document.querySelector(".atomic-nav")?.classList.remove("atomic-nav--tour");
@@ -108,6 +124,7 @@ export function OnboardingProvider({ userId, children }: { userId: string; child
     driverRef.current?.destroy();
     driverRef.current = null;
     activeRef.current = false;
+    tourPlaying = false;
   }, [removeNavExpand]);
 
   /** 按当前页面构建 driver（元素缺失自动退化为居中弹层） */
@@ -177,9 +194,16 @@ export function OnboardingProvider({ userId, children }: { userId: string; child
             navigateAway(nextPage);
             return;
           }
-          // 最后一站点"完成"：标记已看过并收尾
+          // 最后一站点"完成"：标记已看过并收尾。
+          // 引导的最后一站不一定是 dashboard，但公告该在 dashboard 上弹，
+          // 所以不在 dashboard 就先记一个待办，等跳回去再派发 tour:finished。
+          // 这里读 window.location 而不是 pathnameRef：后者被 React Compiler
+          // 判定为不可在 memo 回调里引用（"This value cannot be modified"）。
           markSeen(userId);
+          const needHome = window.location.pathname !== "/dashboard";
+          announceAfterNavRef.current = needHome;
           cleanup();
+          if (needHome) router.push("/dashboard");
         },
         onDestroyed: () => {
           // 任何方式销毁后：复位状态、清理导航展开；非段间跳页都视为"看过"。
@@ -188,7 +212,17 @@ export function OnboardingProvider({ userId, children }: { userId: string; child
           activeRef.current = false;
           driverRef.current = null;
           removeNavExpand();
-          if (!navigatingRef.current) markSeen(userId);
+          tourPlaying = false;
+          if (!navigatingRef.current) {
+            markSeen(userId);
+            // 引导真的结束了（完成 / 关闭 / Esc 都算；段间跳页不算）。
+            // 公告弹窗挂在这个事件上，保证"先引导完，再弹公告"。
+            // 例外：点「完成」且当时不在 dashboard 时先不派发 —— 等跳回
+            // dashboard 再派（由下面的 pathname effect 消费 announceAfterNavRef）。
+            if (!announceAfterNavRef.current) {
+              window.dispatchEvent(new CustomEvent("tour:finished"));
+            }
+          }
         },
       });
       return d;
@@ -200,6 +234,7 @@ export function OnboardingProvider({ userId, children }: { userId: string; child
   const beginSegment = useCallback(
     async (page: string) => {
       activeRef.current = true;
+      tourPlaying = true;
       // 等页面第一个目标元素渲染出来，避免跨页跳转后元素未就绪导致高亮落空
       const first = (TOUR_SEGMENTS[page] ?? []).find((s) => s.selector);
       if (first?.selector) {
@@ -235,6 +270,12 @@ export function OnboardingProvider({ userId, children }: { userId: string; child
 
   // 路径变化：接续跳页段落 / 首次挂载自动播放
   useEffect(() => {
+    // 点「完成」后先跳回 dashboard，到了这里再放公告
+    if (announceAfterNavRef.current && pathname === "/dashboard") {
+      announceAfterNavRef.current = false;
+      window.dispatchEvent(new CustomEvent("tour:finished"));
+    }
+
     if (pendingRouteRef.current && pendingRouteRef.current === pathname) {
       const page = pendingRouteRef.current;
       pendingRouteRef.current = null;
@@ -250,10 +291,15 @@ export function OnboardingProvider({ userId, children }: { userId: string; child
 
     if (!autoStartedRef.current) {
       autoStartedRef.current = true;
-      if (!hasSeen(userId)) {
-        // 首屏多等一拍（背景视频 / 组件挂载），再自动开始
-        const t = window.setTimeout(() => startTour(), 900);
-        return () => window.clearTimeout(t);
+      if (!hasSeenTour(userId)) {
+        // 首屏多等一拍（背景视频 / 组件挂载），再自动开始。
+        //
+        // 这里刻意【不】返回清理函数：开发模式下 React StrictMode 会把 effect
+        // 跑两遍 —— 第一遍置了 autoStartedRef，cleanup 又把定时器清掉，
+        // 第二遍看到标记已置位就跳过，结果引导永远不自动开始（连带公告
+        // 因为等不到 tour:finished 也不弹）。定时器留着即可：真跑起来时
+        // startTour 自己会判断该不该开播（activeRef）。
+        window.setTimeout(() => startTour(), 900);
       }
     }
   }, [pathname, startTour, beginSegment, cleanup, userId]);
