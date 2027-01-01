@@ -28,7 +28,7 @@ jobs:
           cache: npm
 
       - name: 安装依赖
-        run: npm ci
+        run: npm ci --registry=https://registry.npmjs.org --replace-registry-host=always --no-audit --no-fund
 
       # Prisma Client 是生成物（src/lib/generated/），仓库里带着但需与 schema 对齐
       #
